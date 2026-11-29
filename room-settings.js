@@ -15,7 +15,7 @@
    comma or quote mark), the room uses every original value,
    and the tuning panel says so.
 
-   To tune by eye, in the dark: open room-color.html?tune
+   To tune by eye, in the dark: open the-room.html?tune
    Press T to show or hide the tuning panel. Its “Copy
    settings” button copies a complete new version of this
    file, ready to paste over everything here.
