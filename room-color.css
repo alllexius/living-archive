@@ -9,8 +9,8 @@ body.rc {
   overflow: hidden;
 }
 
-/* The field covers everything. Its colour is set by
-   room-color.js. Slow transition so steps read as drift. */
+/* The field covers everything. Its color is set by
+   the-room.js. Slow transition so steps read as drift. */
 #rc-field {
   position: fixed;
   inset: 0;
@@ -139,7 +139,7 @@ body.rc-live #invert-veil { display: none; }
 html.has-cursor:fullscreen body:not(.rc-still),
 html.has-cursor:fullscreen body:not(.rc-still) * { cursor: auto; }
 
-/* ---- TUNING PANEL (room-color.html?tune only) -------------- */
+/* ---- TUNING PANEL (the-room.html?tune only) -------------- */
 #rc-tune {
   position: fixed;
   z-index: 9500;
