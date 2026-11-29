@@ -696,6 +696,7 @@ function mail() {
                             encodeURIComponent(WORDS.mailSubject) + '&body=' + encodeURIComponent(body);
   $('rc-mail-copy').textContent = WORDS.mailCopy;
   sheet.hidden = false;
+  idle();
 }
 function closeMail() { $('rc-mail-sheet').hidden = true; idle(); }
 async function copyMail() {
