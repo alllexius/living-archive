@@ -483,11 +483,6 @@ function buildLetter() {
     .join('<span class="sep">·</span>');
   textEl.appendChild(after);
 
-  // the line to the archive, on its own
-  const enter = document.createElement("p");
-  enter.id = "enter";
-  enter.innerHTML = '<a href="https://alexius.studio/archive.html">Enter the archive</a>';
-  textEl.appendChild(enter);
 }
 buildLetter();
 
