@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Letter to Orb</title>
+<style>
+  /* ---------- Settings you may want to change ---------- */
+  :root {
+    --ink-dark: #0c0b12;        /* letter colour once the page has inverted */
+    --ink-light: #e9e6f2;       /* letter colour if INVERT is turned off */
+    --type-font: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  html, body { margin: 0; height: 100%; background: #050508; overflow: hidden; }
+  body { font-family: var(--type-font); color: var(--ink-light); }
+
+  /* Gradient interference field */
+  #field {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    filter: blur(10px); transform: scale(1.06);
+  }
+
+  /* Star */
+  #star {
+    position: fixed; left: 50%; top: 46%;
+    width: min(46vmin, 360px); aspect-ratio: 1;
+    transform: translate(-50%, -50%) scale(.55);
+    opacity: 0; filter: brightness(.35);
+    background: none; border: 0; padding: 0; cursor: pointer;
+    transition: opacity 4.5s ease, transform 4.5s ease, filter 4.5s ease;
+    z-index: 3;
+  }
+  #star.lit { opacity: 1; filter: brightness(1); transform: translate(-50%, -50%) scale(1); }
+  #star.unfold {
+    transition: opacity 1.8s ease, transform 1.8s cubic-bezier(.6,0,.2,1), filter 1.8s ease;
+    opacity: 0; filter: brightness(2.2) blur(6px);
+    transform: translate(-50%, -50%) scale(6) rotate(45deg);
+    pointer-events: none;
+  }
+  #star canvas, #star img { width: 100%; height: 100%; display: block; }
+  #star:focus-visible { outline: 1px solid rgba(255,255,255,.4); outline-offset: 8px; border-radius: 50%; }
+
+  #prompt {
+    position: fixed; left: 50%; top: calc(46% + min(25vmin, 195px));
+    transform: translateX(-50%);
+    font-size: 13px; letter-spacing: .18em; text-transform: lowercase;
+    color: rgba(233,230,242,.55); opacity: 0; transition: opacity 3s ease;
+    z-index: 3; pointer-events: none; white-space: nowrap;
+  }
+  #prompt.show { opacity: 1; }
+  #prompt.gone { transition: opacity .6s ease; opacity: 0; }
+
+  /* Inversion: a white disc with "difference" blending inverts everything beneath it */
+  #invert {
+    position: fixed; inset: 0; background: #fff; mix-blend-mode: difference;
+    clip-path: circle(0% at 50% 46%);
+    transition: clip-path 2.2s cubic-bezier(.7,0,.2,1);
+    z-index: 4; pointer-events: none;
+  }
+  #invert.open { clip-path: circle(150% at 50% 46%); }
+
+  /* Letter */
+  #letter {
+    position: fixed; inset: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: center;
+    padding: 8vh 7vw; box-sizing: border-box; overflow-y: auto;
+    pointer-events: none;
+  }
+  #letter.active { pointer-events: auto; }
+  #text {
+    max-width: 38rem; font-size: clamp(14px, 1.6vw, 17px); line-height: 1.9;
+    color: var(--ink-dark);
+  }
+  body.no-invert #text { color: var(--ink-light); }
+  #text p { margin: 0 0 1.3em; }
+  .word { display: inline-block; white-space: nowrap; }
+  .ch {
+    display: inline-block; opacity: 0;
+    transition: opacity .5s ease;
+    text-shadow: 0 0 4px rgba(12, 11, 18, .28);
+  }
+  body.no-invert .ch { text-shadow: 0 0 8px rgba(233, 230, 242, .45); }
+  .ch.on {
+    opacity: var(--lum, 1);
+    animation: bob var(--dur, 4s) ease-in-out var(--delay, 0s) infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(calc(var(--amp, .8px) * -1)); }
+  }
+
+  #after {
+    margin-top: 2.4em; font-size: .85em; letter-spacing: .08em;
+    opacity: 0; transition: opacity 2s ease;
+  }
+  #after.show { opacity: .85; }
+  #after a { color: inherit; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 1px; }
+  #after a:hover { opacity: .7; }
+  #after .sep { margin: 0 .9em; opacity: .5; }
+
+  /* Skip link, always available */
+  #skip {
+    position: fixed; top: 14px; right: 18px; z-index: 6;
+    font: 11px var(--type-font); letter-spacing: .14em;
+    color: rgba(233,230,242,.35); background: none; border: 0; cursor: pointer;
+    mix-blend-mode: difference;
+  }
+  #skip:hover { color: rgba(233,230,242,.7); }
+
+  @media (prefers-reduced-motion: reduce) {
+    #star, #star.unfold, #invert, .ch, #prompt, #after { transition-duration: .4s !important; }
+    .ch.on { animation: none; }
+    #field { filter: blur(10px); }
+  }
+</style>
+</head>
+<body>
+  <canvas id="field" aria-hidden="true"></canvas>
+
+  <button id="star" aria-label="Emerge"></button>
+  <div id="prompt">click me to emerge</div>
+
+  <div id="invert" aria-hidden="true"></div>
+
+  <main id="letter" aria-live="polite">
+    <div id="text"></div>
+  </main>
+
+  <button id="skip">plain view</button>
+
+<script>
+/* ======================= Settings ======================= */
+
+// Your star image. Leave empty to use the drawn star.
+// Put the image next to this file and write its name, e.g. "star.png".
+const STAR_SRC = "";
+
+// Where replies go. Replace with the address you want replies sent to.
+const REPLY_EMAIL = "you@example.com";
+const REPLY_SUBJECT = "Re: Letter to Orb";
+
+// Links shown under the letter.
+const LINKS = [
+  { label: "Light Craft", href: "https://alexius.studio/" },
+  { label: "3D Work", href: "https://www.artstation.com/alexiuso" }
+];
+
+// The letter. One string per paragraph.
+const LETTER = [
+  "Writing to the creators' line.",
+  "The nervous system is the fundamental responder to and creator of all that is witnessed, regardless of the tools used to make it. This work begins there: light observed in dark rooms, light striking film, rebuilt in 3D, with attention to how an image lands in the body.",
+  "Not every tool is accessible or understandable to me, but the front edge is my front door. I contribute light: look development, lighting, and 3D environments.",
+  "Emerging with gratitude,",
+  "alexius"
+];
+
+// true: the page inverts to a light ground and the letter is dark ink.
+// false: the page stays dark and the letter glows light.
+const INVERT = true;
+
+// Typing speed in milliseconds per character, and pauses.
+const TYPE_MS = 26, COMMA_PAUSE = 160, STOP_PAUSE = 320, PARA_PAUSE = 520;
+
+/* ===================== End of settings ===================== */
+
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = id => document.getElementById(id);
+if (!INVERT) document.body.classList.add("no-invert");
+
+/* ---------- Gradient interference field ---------- */
+const field = $("field");
+const fctx = field.getContext("2d");
+let FW = 160, FH = 90, img;
+function sizeField() {
+  const aspect = innerWidth / innerHeight;
+  FW = 160; FH = Math.max(60, Math.round(160 / aspect));
+  field.width = FW; field.height = FH;
+  img = fctx.createImageData(FW, FH);
+}
+sizeField();
+addEventListener("resize", sizeField);
+
+// Three slow-moving wave sources; where their rings meet, the bands interfere.
+const sources = [
+  { x: .30, y: .40, ax: .08, ay: .06, sp: .00011, k: .23, w: .0006 },
+  { x: .70, y: .55, ax: .07, ay: .08, sp: .00009, k: .21, w: .0005 },
+  { x: .50, y: .30, ax: .10, ay: .05, sp: .00007, k: .19, w: .0004 }
+];
+const DARK = [5, 5, 9], GLOW = [62, 54, 96]; // ground and peak colour of the field
+
+function drawField(t) {
+  const d = img.data;
+  const pts = sources.map((s, i) => ({
+    x: (s.x + Math.sin(t * s.sp + i * 2.1) * s.ax) * FW,
+    y: (s.y + Math.cos(t * s.sp * 1.3 + i) * s.ay) * FH,
+    k: s.k, w: s.w
+  }));
+  let p = 0;
+  for (let y = 0; y < FH; y++) {
+    for (let x = 0; x < FW; x++) {
+      let v = 0;
+      for (const s of pts) {
+        const dx = x - s.x, dy = y - s.y;
+        v += Math.sin(Math.sqrt(dx * dx + dy * dy) * s.k - t * s.w);
+      }
+      v = (v / pts.length + 1) / 2;          // 0..1
+      v = Math.pow(v, 2.4);                  // keep it mostly dark
+      d[p++] = DARK[0] + (GLOW[0] - DARK[0]) * v;
+      d[p++] = DARK[1] + (GLOW[1] - DARK[1]) * v;
+      d[p++] = DARK[2] + (GLOW[2] - DARK[2]) * v;
+      d[p++] = 255;
+    }
+  }
+  fctx.putImageData(img, 0, 0);
+}
+let last = 0;
+function loop(t) {
+  if (t - last > 33) { drawField(t); last = t; }  // about 30 fps
+  if (!reduceMotion) requestAnimationFrame(loop);
+}
+reduceMotion ? drawField(0) : requestAnimationFrame(loop);
+
+/* ---------- Star ---------- */
+const star = $("star");
+if (STAR_SRC) {
+  const im = new Image();
+  im.src = STAR_SRC; im.alt = "";
+  star.appendChild(im);
+} else {
+  const c = document.createElement("canvas");
+  const S = 600; c.width = c.height = S;
+  const g = c.getContext("2d"), m = S / 2;
+  // soft core
+  const core = g.createRadialGradient(m, m, 0, m, m, m * .5);
+  core.addColorStop(0, "rgba(255,255,255,1)");
+  core.addColorStop(.08, "rgba(240,236,255,.85)");
+  core.addColorStop(.35, "rgba(170,160,230,.18)");
+  core.addColorStop(1, "rgba(120,110,200,0)");
+  g.fillStyle = core; g.fillRect(0, 0, S, S);
+  // rays: four long, four short
+  function ray(angle, len, width, alpha) {
+    g.save(); g.translate(m, m); g.rotate(angle);
+    const lg = g.createLinearGradient(0, 0, len, 0);
+    lg.addColorStop(0, `rgba(255,255,255,${alpha})`);
+    lg.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = lg;
+    g.beginPath(); g.moveTo(0, -width); g.lineTo(len, 0); g.lineTo(0, width); g.closePath(); g.fill();
+    g.restore();
+  }
+  for (let i = 0; i < 4; i++) ray(i * Math.PI / 2, m * .95, 3.2, .9);
+  for (let i = 0; i < 4; i++) ray(Math.PI / 4 + i * Math.PI / 2, m * .45, 1.8, .55);
+  star.appendChild(c);
+}
+requestAnimationFrame(() => requestAnimationFrame(() => star.classList.add("lit")));
+setTimeout(() => $("prompt").classList.add("show"), reduceMotion ? 300 : 3200);
+
+/* ---------- Letter ---------- */
+const textEl = $("text");
+const chars = [];
+function buildLetter() {
+  LETTER.forEach(para => {
+    const p = document.createElement("p");
+    para.split(" ").forEach((word, wi, arr) => {
+      const w = document.createElement("span"); w.className = "word";
+      for (const ch of word) {
+        const s = document.createElement("span");
+        s.className = "ch"; s.textContent = ch;
+        s.style.setProperty("--dur", (3 + Math.random() * 3.5).toFixed(2) + "s");
+        s.style.setProperty("--delay", (-Math.random() * 6).toFixed(2) + "s");
+        s.style.setProperty("--amp", (.3 + Math.random() * .9).toFixed(2) + "px");
+        w.appendChild(s); chars.push(s);
+      }
+      p.appendChild(w);
+      if (wi < arr.length - 1) p.appendChild(document.createTextNode(" "));
+    });
+    chars.push("PARA");
+    textEl.appendChild(p);
+  });
+  // after-links
+  const after = document.createElement("div"); after.id = "after";
+  const mail = `mailto:${REPLY_EMAIL}?subject=${encodeURIComponent(REPLY_SUBJECT)}`;
+  after.innerHTML = [`<a href="${mail}">reply</a>`]
+    .concat(LINKS.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${l.label}</a>`))
+    .join('<span class="sep">·</span>');
+  textEl.appendChild(after);
+}
+buildLetter();
+
+// Luminance falls off gently from the centre of the letter, with a little variation per letter.
+function setLuminance() {
+  const box = textEl.getBoundingClientRect();
+  const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+  const maxD = Math.hypot(box.width / 2, box.height / 2) || 1;
+  chars.forEach(s => {
+    if (s === "PARA") return;
+    const r = s.getBoundingClientRect();
+    const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy) / maxD;
+    const lum = Math.min(1, Math.max(.62, 1 - d * .32 + (Math.random() - .5) * .1));
+    s.style.setProperty("--lum", lum.toFixed(3));
+  });
+}
+
+let typing = false, done = false, timer = null, idx = 0;
+function typeNext() {
+  if (idx >= chars.length) return finish();
+  const s = chars[idx++];
+  if (s === "PARA") { timer = setTimeout(typeNext, PARA_PAUSE); return; }
+  s.classList.add("on");
+  const c = s.textContent;
+  const wait = /[.:;]/.test(c) ? STOP_PAUSE : c === "," ? COMMA_PAUSE : TYPE_MS;
+  timer = setTimeout(typeNext, wait);
+}
+function finish() {
+  clearTimeout(timer);
+  chars.forEach(s => s !== "PARA" && s.classList.add("on"));
+  $("after").classList.add("show");
+  done = true; typing = false;
+}
+
+/* ---------- Emerge ---------- */
+let emerged = false;
+function emerge(instant) {
+  if (emerged) { if (typing) finish(); return; }
+  emerged = true;
+  $("prompt").classList.add("gone");
+  star.classList.add("unfold");
+  if (INVERT) $("invert").classList.add("open");
+  $("letter").classList.add("active");
+  setLuminance();
+  if (instant || reduceMotion) return finish();
+  typing = true;
+  setTimeout(typeNext, 1900);
+}
+star.addEventListener("click", () => emerge(false));
+$("letter").addEventListener("click", e => { if (typing && e.target.tagName !== "A") finish(); });
+$("skip").addEventListener("click", () => {
+  if (INVERT) { $("invert").style.transition = "none"; }
+  star.style.transition = "none";
+  emerge(true); finish();
+  $("skip").style.display = "none";
+});
+addEventListener("resize", () => { if (emerged) setLuminance(); });
+</script>
+</body>
+</html>
