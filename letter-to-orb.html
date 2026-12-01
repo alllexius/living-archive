@@ -151,34 +151,41 @@
   }
   #text #enter.show { opacity: .85; }
 
-  /* Links: the afterimage, toward light. On hover the word dissolves
-     into a ball of white light with the star's violet rim, over 1.2s.
-     When the cursor leaves, it returns to ink slowly, over 4s.
-     The orb's size is the width line below: 200% of the link's width. */
-  #after a, #enter a {
-    position: relative; display: inline-block; isolation: isolate;
+  /* Links: the same bloom as the rest of the site. On hover the word
+     slowly brightens, blurs, and glows into soft white light over 4.5s.
+     When the cursor leaves, the light withdraws over 1.8s and the ink
+     returns over 4s. No hue: the glow is the site's --lit (#E8E6DF).
+     The glow's reach is the three text-shadow sizes (9px, 34px, 88px);
+     the softness is the blur (2.1px). */
+  #text a {
+    display: inline-block;
     color: inherit; text-decoration: none;
     border-bottom: 1px solid currentColor; padding-bottom: 1px;
-    transition: color 4s ease-out, filter 4s ease-out, border-color 4s ease-out;
+    text-shadow: 0 0 0 rgba(232,230,223,0), 0 0 0 rgba(232,230,223,0), 0 0 0 rgba(232,230,223,0);
+    filter: blur(0px) brightness(1);
+    transition: color 4s ease-out, border-color 4s ease-out,
+                text-shadow 1.8s ease-out, filter 1.8s ease-out;
   }
-  #after a::before, #enter a::before {
-    content: ""; position: absolute; left: 50%; top: 50%; z-index: -1;
-    width: 200%; aspect-ratio: 1; border-radius: 50%;
-    transform: translate(-50%, -50%) scale(.25);
-    background: radial-gradient(closest-side,
-      #fff 0%, #fff 22%, rgba(226,220,255,.95) 40%,
-      rgba(185,172,252,.7) 60%, rgba(150,135,240,.3) 80%, rgba(150,135,240,0) 100%);
-    filter: blur(8px); opacity: 0; pointer-events: none;
-    transition: opacity 4s ease-out, transform 4s ease-out;
+  #text a:hover {
+    color: #fff; border-color: transparent;
+    text-shadow: 0 0 9px rgba(232,230,223,.85), 0 0 34px rgba(232,230,223,.5), 0 0 88px rgba(232,230,223,.3);
+    filter: blur(2.1px) brightness(2.35);
+    transition: color 4.5s ease-in, border-color 4.5s ease-in,
+                text-shadow 4.5s ease-in, filter 4.5s ease-in;
   }
-  #after a:hover, #enter a:hover {
-    color: #fff; border-color: transparent; filter: blur(2px);
-    transition: color 1.2s ease-in, filter 1.2s ease-in, border-color 1.2s ease-in;
+  #text a:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
+
+  /* Reply: the address and three ways to write, shown in place.
+     A plain mailto link does nothing, and gives no sign, when no mail
+     app is set up (common with Gmail and other webmail). */
+  #reply-sheet {
+    margin-top: 1.6em; font-size: .85em; letter-spacing: .08em;
+    opacity: 0; transition: opacity 2s ease;
   }
-  #after a:hover::before, #enter a:hover::before {
-    opacity: 1; transform: translate(-50%, -50%) scale(1);
-    transition: opacity 1.2s ease-in, transform 1.2s ease-in;
-  }
+  #reply-sheet[hidden] { display: none; }
+  #reply-sheet.show { opacity: .85; }
+  #reply-sheet .addr { margin: 0 0 .9em; user-select: all; -webkit-user-select: all; }
+  #reply-sheet .sep { margin: 0 .9em; opacity: .5; }
 
   /* Skip link, always available */
   #skip {
@@ -190,8 +197,8 @@
   #skip:hover { color: rgba(233,230,242,.7); }
 
   @media (prefers-reduced-motion: reduce) {
-    #star, #star.unfold, .ch, #prompt, #after, #enter,
-    #after a, #enter a, #after a::before, #enter a::before { transition-duration: .4s !important; }
+    #star, #star.unfold, .ch, #prompt, #after, #enter, #reply-sheet,
+    #text a { transition-duration: .4s !important; }
     .ch.on, #star .breath, #grain { animation: none; }
     #field { filter: blur(10px); }
   }
@@ -226,7 +233,7 @@ const STAR_BREATH = 6;
 const STAR_GRAIN = 0.35;
 
 // Where replies go. Replace with the address you want replies sent to.
-const REPLY_EMAIL = "alexius@light.studio";
+const REPLY_EMAIL = "light@alexius.studio";
 const REPLY_SUBJECT = "Re: Letter to Orb";
 const REPLY_BODY = "\n-`✦´- ";
 
@@ -479,11 +486,21 @@ function buildLetter() {
   });
   // after-links
   const after = document.createElement("div"); after.id = "after";
-  const mail = `mailto:${REPLY_EMAIL}?subject=${encodeURIComponent(REPLY_SUBJECT)}`;
-  after.innerHTML = [`<a href="${mail}">reply</a>`]
+  after.innerHTML = [`<a href="#" id="reply">reply</a>`]
     .concat(LINKS.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${l.label}</a>`))
     .join('<span class="sep">·</span>');
   textEl.appendChild(after);
+
+  const subj = encodeURIComponent(REPLY_SUBJECT), body = encodeURIComponent(REPLY_BODY);
+  const sheet = document.createElement("div"); sheet.id = "reply-sheet"; sheet.hidden = true;
+  sheet.innerHTML =
+    `<p class="addr">${REPLY_EMAIL}</p>` + [
+      `<a id="reply-app" href="mailto:${REPLY_EMAIL}?subject=${subj}&body=${body}">open in mail app</a>`,
+      `<a id="reply-gmail" href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(REPLY_EMAIL)}&su=${subj}&body=${body}" target="_blank" rel="noopener noreferrer">open in gmail</a>`,
+      `<a id="reply-copy" href="#">copy address</a>`,
+      `<a id="reply-close" href="#">close</a>`
+    ].join('<span class="sep">·</span>');
+  textEl.appendChild(sheet);
 
 }
 buildLetter();
@@ -517,9 +534,42 @@ function finish() {
   clearTimeout(timer);
   chars.forEach(s => s !== "PARA" && s.classList.add("on"));
   $("after").classList.add("show");
-  $("enter").classList.add("show");
+  if ($("enter")) $("enter").classList.add("show");
   done = true; typing = false;
 }
+
+/* ---------- Reply ---------- */
+const sheet = $("reply-sheet");
+let sheetTimer = null;
+function openReply(e) {
+  e.preventDefault();
+  clearTimeout(sheetTimer);
+  sheet.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add("show")));
+}
+function closeReply(e) {
+  if (e) e.preventDefault();
+  sheet.classList.remove("show");
+  sheetTimer = setTimeout(() => { sheet.hidden = true; }, 2000);
+}
+async function copyReply(e) {
+  e.preventDefault();
+  const link = $("reply-copy");
+  try {
+    await Promise.race([navigator.clipboard.writeText(REPLY_EMAIL),
+                        new Promise((_, no) => setTimeout(no, 1500))]);
+    link.textContent = "copied";
+  } catch (err) {
+    // No clipboard: select the address so it can be copied by hand.
+    const r = document.createRange(); r.selectNodeContents(sheet.querySelector(".addr"));
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    link.textContent = "selected";
+  }
+  setTimeout(() => { link.textContent = "copy address"; }, 4000);
+}
+$("reply").addEventListener("click", openReply);
+$("reply-close").addEventListener("click", closeReply);
+$("reply-copy").addEventListener("click", copyReply);
 
 /* ---------- Inversion ----------
    The circle grows from the star until its solid core covers every
