@@ -12,25 +12,38 @@
      site are Alexius Odom's and are protected under U.S. copyright law.
      Unauthorized use is prohibited. The site's code was written with a
      large language model, under Alexius Odom's direction, and tuned by hand. -->
-  
+
 <title>Letter to Orb</title>
 <link rel="icon" href="assets/favicon.png" type="image/x-icon">
-  
+
 <style>
   /* ---------- Changeable Settings ---------- */
   :root {
     --ink-dark: #0c0b12;        /* letter colour once the page has inverted */
     --ink-light: #e9e6f2;       /* letter colour if INVERT is turned off */
     --type-font: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --page-grain: .07;          /* fine grain over the whole page. 0 = none */
   }
 
-  html, body { margin: 0; height: 100%; background: #050508; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #16161D; overflow: hidden; }
   body { font-family: var(--type-font); color: var(--ink-light); }
 
   /* Gradient interference field */
   #field {
     position: fixed; inset: 0; width: 100vw; height: 100vh;
     filter: blur(10px); transform: scale(1.06);
+  }
+
+  /* Fine grain over everything. It also breaks up the color steps a
+     field this subtle would otherwise show. */
+  #grain {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    opacity: var(--page-grain); mix-blend-mode: overlay;
+    animation: grain 1s steps(8) infinite;
+  }
+  @keyframes grain {
+    0%   { background-position: 0 0; }
+    100% { background-position: 173px 97px; }
   }
 
   /* Star */
@@ -53,24 +66,45 @@
   #star canvas, #star img { width: 100%; height: 100%; display: block; }
   #star:focus-visible { outline: 1px solid rgba(255,255,255,.4); outline-offset: 8px; border-radius: 50%; }
 
+  /* The breath: one slow swell of light and size, then back. */
+  #star .breath { animation: breathe var(--breath, 6s) ease-in-out infinite; }
+  @keyframes breathe {
+    0%, 100% { transform: scale(.96);  filter: brightness(.86); }
+    50%      { transform: scale(1.04); filter: brightness(1.14); }
+  }
+
+  /* The directive surfaces out of the star's centre and settles below it.
+     It sits behind the star, so it is born inside the light. */
   #prompt {
     position: fixed; left: 50%; top: calc(46% + min(25vmin, 195px));
-    transform: translateX(-50%);
-    font-size: 13px; letter-spacing: .18em; text-transform: lowercase;
-    color: rgba(233,230,242,.55); opacity: 0; transition: opacity 3s ease;
-    z-index: 3; pointer-events: none; white-space: nowrap;
+    transform: translate(-50%, calc(-1 * min(25vmin, 195px))) scale(.5);
+    filter: blur(5px);
+    background: none; border: 0; padding: .6em 1em; margin: 0;
+    font: 13px var(--type-font); letter-spacing: .18em; text-transform: lowercase;
+    color: rgba(233,230,242,.55); opacity: 0;
+    transition: opacity 3s ease, transform 3.4s cubic-bezier(.2,.7,.2,1), filter 3s ease;
+    z-index: 2; pointer-events: none; white-space: nowrap; cursor: pointer;
   }
-  #prompt.show { opacity: 1; }
-  #prompt.gone { transition: opacity .6s ease; opacity: 0; }
+  #prompt.show {
+    opacity: 1; filter: blur(0); pointer-events: auto;
+    transform: translate(-50%, 0) scale(1);
+  }
+  #prompt.gone { transition: opacity .6s ease; opacity: 0; pointer-events: none; }
+  #prompt:hover { color: rgba(233,230,242,.8); }
+  #prompt:focus-visible { outline: 1px solid rgba(255,255,255,.4); outline-offset: 4px; }
 
-  /* Inversion: a white disc with "difference" blending inverts everything beneath it */
+  /* Inversion: a white field with "difference" blending inverts
+     everything beneath it. It opens as a circle from the star with a
+     soft, blurred edge — the same feathering as the main site: solid
+     to 70% of the radius, fading to nothing at the rim. --r is the
+     radius, driven by the script. */
   #invert {
     position: fixed; inset: 0; background: #fff; mix-blend-mode: difference;
-    clip-path: circle(0% at 50% 46%);
-    transition: clip-path 2.2s cubic-bezier(.7,0,.2,1);
+    --r: 0px;
+    -webkit-mask-image: radial-gradient(circle at 50% 46%, #000 calc(var(--r) * .7), transparent var(--r));
+            mask-image: radial-gradient(circle at 50% 46%, #000 calc(var(--r) * .7), transparent var(--r));
     z-index: 4; pointer-events: none;
   }
-  #invert.open { clip-path: circle(150% at 50% 46%); }
 
   /* Letter */
   #letter {
@@ -121,17 +155,18 @@
   #skip:hover { color: rgba(233,230,242,.7); }
 
   @media (prefers-reduced-motion: reduce) {
-    #star, #star.unfold, #invert, .ch, #prompt, #after { transition-duration: .4s !important; }
-    .ch.on { animation: none; }
+    #star, #star.unfold, .ch, #prompt, #after { transition-duration: .4s !important; }
+    .ch.on, #star .breath, #grain { animation: none; }
     #field { filter: blur(10px); }
   }
 </style>
 </head>
 <body>
   <canvas id="field" aria-hidden="true"></canvas>
+  <div id="grain" aria-hidden="true"></div>
 
   <button id="star" aria-label="Emerge"></button>
-  <div id="prompt">click me to emerge</div>
+  <button id="prompt" type="button">click me to emerge</button>
 
   <div id="invert" aria-hidden="true"></div>
 
@@ -148,9 +183,16 @@
 // Put the image next to this file and write its name, e.g. "star.png".
 const STAR_SRC = "";
 
+// The star's breath: seconds for one full breath (half swelling, half settling).
+const STAR_BREATH = 6;
+
+// How strongly the fine grain moves through the star. 0 = clean.
+const STAR_GRAIN = 0.35;
+
 // Where replies go. Replace with the address you want replies sent to.
-const REPLY_EMAIL = "you@example.com";
+const REPLY_EMAIL = "light@alexius.studio";
 const REPLY_SUBJECT = "Re: Letter to Orb";
+const REPLY_BODY = "\n -`✦´- "; // Use \n for line breaks
 
 // Links shown under the letter.
 const LINKS = [
@@ -180,7 +222,11 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").match
 const $ = id => document.getElementById(id);
 if (!INVERT) document.body.classList.add("no-invert");
 
-/* ---------- Gradient interference field ---------- */
+/* ---------- Gradient interference field ----------
+   Ground #16161D, peak #242131: a difference you sense more than see.
+   One wave travels outward, one inward, one outward more slowly, so
+   the rings never settle on a direction. The whole field's strength
+   also rises and falls over about half a minute. */
 const field = $("field");
 const fctx = field.getContext("2d");
 let FW = 160, FH = 90, img;
@@ -193,13 +239,13 @@ function sizeField() {
 sizeField();
 addEventListener("resize", sizeField);
 
-// Three slow-moving wave sources; where their rings meet, the bands interfere.
+// w > 0: rings travel outward. w < 0: inward.
 const sources = [
-  { x: .30, y: .40, ax: .08, ay: .06, sp: .00011, k: .23, w: .0006 },
-  { x: .70, y: .55, ax: .07, ay: .08, sp: .00009, k: .21, w: .0005 },
-  { x: .50, y: .30, ax: .10, ay: .05, sp: .00007, k: .19, w: .0004 }
+  { x: .30, y: .40, ax: .08, ay: .06, sp: .00006, k: .21, w:  .00020 },
+  { x: .70, y: .55, ax: .07, ay: .08, sp: .00005, k: .19, w: -.00017 },
+  { x: .50, y: .30, ax: .10, ay: .05, sp: .00004, k: .17, w:  .00013 }
 ];
-const DARK = [5, 5, 9], GLOW = [62, 54, 96]; // ground and peak colour of the field
+const DARK = [22, 22, 29], GLOW = [36, 33, 49]; // #16161D and #242131
 
 function drawField(t) {
   const d = img.data;
@@ -208,6 +254,7 @@ function drawField(t) {
     y: (s.y + Math.cos(t * s.sp * 1.3 + i) * s.ay) * FH,
     k: s.k, w: s.w
   }));
+  const breathe = 0.8 + 0.2 * Math.sin(t * 0.00021);   // the field's own slow breath
   let p = 0;
   for (let y = 0; y < FH; y++) {
     for (let x = 0; x < FW; x++) {
@@ -217,7 +264,7 @@ function drawField(t) {
         v += Math.sin(Math.sqrt(dx * dx + dy * dy) * s.k - t * s.w);
       }
       v = (v / pts.length + 1) / 2;          // 0..1
-      v = Math.pow(v, 2.4);                  // keep it mostly dark
+      v = Math.pow(v, 1.35) * breathe;
       d[p++] = DARK[0] + (GLOW[0] - DARK[0]) * v;
       d[p++] = DARK[1] + (GLOW[1] - DARK[1]) * v;
       d[p++] = DARK[2] + (GLOW[2] - DARK[2]) * v;
@@ -233,37 +280,141 @@ function loop(t) {
 }
 reduceMotion ? drawField(0) : requestAnimationFrame(loop);
 
-/* ---------- Star ---------- */
+/* ---------- Page grain ---------- */
+(function () {
+  const g = document.createElement("canvas");
+  g.width = g.height = 160;
+  const c = g.getContext("2d"), id = c.createImageData(160, 160), d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = Math.random() * 255;
+    d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+  }
+  c.putImageData(id, 0, 0);
+  $("grain").style.backgroundImage = `url(${g.toDataURL()})`;
+})();
+
+/* ---------- Star ----------
+   Drawn once, then grain moves through it about twelve times a second,
+   so the light is never quite still. The breath is in the CSS. */
 const star = $("star");
+const S = 600;
+const sc = document.createElement("canvas");
+sc.width = sc.height = S;
+sc.className = "breath";
+star.style.setProperty("--breath", STAR_BREATH + "s");
+star.appendChild(sc);
+const sctx = sc.getContext("2d");
+
+const base = document.createElement("canvas");
+base.width = base.height = S;
+let grains = [];
+
+function drawnStar(g) {
+  const m = S / 2;
+  // the violet halo it sits in
+  const h = g.createRadialGradient(m, m, 0, m, m, m);
+  h.addColorStop(0,   "rgba(210,200,255,.7)");
+  h.addColorStop(.14, "rgba(165,150,245,.36)");
+  h.addColorStop(.38, "rgba(120,105,220,.13)");
+  h.addColorStop(.7,  "rgba(90,80,190,.035)");
+  h.addColorStop(1,   "rgba(80,70,180,0)");
+  g.fillStyle = h; g.fillRect(0, 0, S, S);
+
+  g.globalCompositeOperation = "lighter";   // light adds to light
+
+  // rays, each built from layered passes so no edge is hard
+  function ray(angle, len, width, alpha) {
+    for (let i = 0; i < 5; i++) {
+      const wv = width * (1 + i * 2.4), a = alpha * Math.pow(.55, i);
+      g.save(); g.translate(m, m); g.rotate(angle);
+      const lg = g.createLinearGradient(0, 0, len, 0);
+      lg.addColorStop(0,   `rgba(255,255,255,${a})`);
+      lg.addColorStop(.35, `rgba(215,210,255,${a * .55})`);
+      lg.addColorStop(1,   "rgba(180,170,255,0)");
+      g.fillStyle = lg;
+      g.beginPath();
+      g.moveTo(0, -wv);
+      g.quadraticCurveTo(len * .3, -wv * .35, len, 0);
+      g.quadraticCurveTo(len * .3,  wv * .35, 0, wv);
+      g.closePath(); g.fill();
+      g.restore();
+    }
+  }
+  ray(-Math.PI / 2, m * .98, 6.0, .5);    // up
+  ray( Math.PI / 2, m * .98, 6.0, .5);    // down
+  ray(0,            m * .92, 5.4, .46);   // right
+  ray(Math.PI,      m * .92, 5.4, .46);   // left
+  for (let i = 0; i < 4; i++) ray(Math.PI / 4 + i * Math.PI / 2, m * .32, 1.4, .16);
+
+  // the core
+  const c = g.createRadialGradient(m, m, 0, m, m, m * .5);
+  c.addColorStop(0,   "rgba(255,255,255,1)");
+  c.addColorStop(.1,  "rgba(255,255,255,.92)");
+  c.addColorStop(.25, "rgba(235,230,255,.5)");
+  c.addColorStop(.55, "rgba(185,175,250,.14)");
+  c.addColorStop(1,   "rgba(150,140,240,0)");
+  g.fillStyle = c; g.fillRect(0, 0, S, S);
+  g.globalCompositeOperation = "source-over";
+}
+
+// Grain only where there is light: each noise frame is cut to the star's shape.
+function prepare(draw) {
+  const b = base.getContext("2d");
+  b.clearRect(0, 0, S, S);
+  draw(b);
+  grains = [];
+  if (STAR_GRAIN > 0) {
+    for (let f = 0; f < 6; f++) {
+      const n = document.createElement("canvas");
+      n.width = n.height = S;
+      const nc = n.getContext("2d"), id = nc.createImageData(S, S), d = id.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const v = Math.random() * 255;
+        d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+      }
+      nc.putImageData(id, 0, 0);
+      nc.globalCompositeOperation = "destination-in";
+      nc.drawImage(base, 0, 0);
+      grains.push(n);
+    }
+  }
+  paint(0);
+}
+
+function paint(k) {
+  sctx.clearRect(0, 0, S, S);
+  sctx.globalCompositeOperation = "source-over";
+  sctx.globalAlpha = 1;
+  sctx.drawImage(base, 0, 0);
+  if (grains.length) {
+    sctx.globalCompositeOperation = "overlay";
+    sctx.globalAlpha = STAR_GRAIN;
+    sctx.drawImage(grains[k % grains.length], 0, 0);
+    sctx.globalCompositeOperation = "source-over";
+    sctx.globalAlpha = 1;
+  }
+}
+
 if (STAR_SRC) {
   const im = new Image();
-  im.src = STAR_SRC; im.alt = "";
-  star.appendChild(im);
+  im.onload = () => prepare(g => {
+    const k = Math.min(S / im.width, S / im.height);
+    const w = im.width * k, h = im.height * k;
+    g.drawImage(im, (S - w) / 2, (S - h) / 2, w, h);
+  });
+  im.src = STAR_SRC;
 } else {
-  const c = document.createElement("canvas");
-  const S = 600; c.width = c.height = S;
-  const g = c.getContext("2d"), m = S / 2;
-  // soft core
-  const core = g.createRadialGradient(m, m, 0, m, m, m * .5);
-  core.addColorStop(0, "rgba(255,255,255,1)");
-  core.addColorStop(.08, "rgba(240,236,255,.85)");
-  core.addColorStop(.35, "rgba(170,160,230,.18)");
-  core.addColorStop(1, "rgba(120,110,200,0)");
-  g.fillStyle = core; g.fillRect(0, 0, S, S);
-  // rays: four long, four short
-  function ray(angle, len, width, alpha) {
-    g.save(); g.translate(m, m); g.rotate(angle);
-    const lg = g.createLinearGradient(0, 0, len, 0);
-    lg.addColorStop(0, `rgba(255,255,255,${alpha})`);
-    lg.addColorStop(1, "rgba(255,255,255,0)");
-    g.fillStyle = lg;
-    g.beginPath(); g.moveTo(0, -width); g.lineTo(len, 0); g.lineTo(0, width); g.closePath(); g.fill();
-    g.restore();
-  }
-  for (let i = 0; i < 4; i++) ray(i * Math.PI / 2, m * .95, 3.2, .9);
-  for (let i = 0; i < 4; i++) ray(Math.PI / 4 + i * Math.PI / 2, m * .45, 1.8, .55);
-  star.appendChild(c);
+  prepare(drawnStar);
 }
+
+let gk = 0, gl = 0, grainOn = !reduceMotion;
+function grainLoop(t) {
+  if (!grainOn) return;
+  if (t - gl > 83) { paint(++gk); gl = t; }
+  requestAnimationFrame(grainLoop);
+}
+requestAnimationFrame(grainLoop);
+
 requestAnimationFrame(() => requestAnimationFrame(() => star.classList.add("lit")));
 setTimeout(() => $("prompt").classList.add("show"), reduceMotion ? 300 : 3200);
 
@@ -299,7 +450,8 @@ function buildLetter() {
 }
 buildLetter();
 
-// Luminance falls off gently from the centre of the letter, with a little variation per letter.
+// Luminance falls off from the center of the letter, with a little
+// variation per letter. (15% stronger: falloff .32 → .368, floor .62 → .563.)
 function setLuminance() {
   const box = textEl.getBoundingClientRect();
   const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
@@ -308,7 +460,7 @@ function setLuminance() {
     if (s === "PARA") return;
     const r = s.getBoundingClientRect();
     const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy) / maxD;
-    const lum = Math.min(1, Math.max(.62, 1 - d * .32 + (Math.random() - .5) * .1));
+    const lum = Math.min(1, Math.max(.563, 1 - d * .368 + (Math.random() - .5) * .1));
     s.style.setProperty("--lum", lum.toFixed(3));
   });
 }
@@ -330,6 +482,26 @@ function finish() {
   done = true; typing = false;
 }
 
+/* ---------- Inversion ----------
+   The circle grows from the star until its solid core covers every
+   corner of the screen; the blurred rim travels ahead of it. */
+const inv = $("invert");
+function invertEnd() {
+  const W = innerWidth, H = innerHeight, cx = W * .5, cy = H * .46;
+  return Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) / .7 + 2;
+}
+function openInvert(instant) {
+  const end = invertEnd();
+  if (instant || reduceMotion) { inv.style.setProperty("--r", end + "px"); return; }
+  const t0 = performance.now(), D = 2200;
+  (function step(now) {
+    const k = Math.min(1, (now - t0) / D);
+    const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;   // slow, swift, slow
+    inv.style.setProperty("--r", (end * e).toFixed(1) + "px");
+    if (k < 1) requestAnimationFrame(step);
+  })(t0);
+}
+
 /* ---------- Emerge ---------- */
 let emerged = false;
 function emerge(instant) {
@@ -337,7 +509,8 @@ function emerge(instant) {
   emerged = true;
   $("prompt").classList.add("gone");
   star.classList.add("unfold");
-  if (INVERT) $("invert").classList.add("open");
+  setTimeout(() => { grainOn = false; }, 2000);   // the star has gone; let it rest
+  if (INVERT) openInvert(instant);
   $("letter").classList.add("active");
   setLuminance();
   if (instant || reduceMotion) return finish();
@@ -345,14 +518,18 @@ function emerge(instant) {
   setTimeout(typeNext, 1900);
 }
 star.addEventListener("click", () => emerge(false));
+$("prompt").addEventListener("click", () => emerge(false));
 $("letter").addEventListener("click", e => { if (typing && e.target.tagName !== "A") finish(); });
 $("skip").addEventListener("click", () => {
-  if (INVERT) { $("invert").style.transition = "none"; }
   star.style.transition = "none";
   emerge(true); finish();
   $("skip").style.display = "none";
 });
-addEventListener("resize", () => { if (emerged) setLuminance(); });
+addEventListener("resize", () => {
+  if (!emerged) return;
+  setLuminance();
+  if (INVERT) inv.style.setProperty("--r", invertEnd() + "px");
+});
 </script>
 </body>
 </html>
