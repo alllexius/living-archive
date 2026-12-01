@@ -34,7 +34,7 @@
     filter: blur(10px); transform: scale(1.06);
   }
 
-  /* Fine grain over everything. It also breaks up the colour steps a
+  /* Fine grain over everything. It also breaks up the color steps a
      field this subtle would otherwise show. */
   #grain {
     position: fixed; inset: 0; z-index: 1; pointer-events: none;
@@ -190,7 +190,7 @@ const STAR_BREATH = 6;
 const STAR_GRAIN = 0.35;
 
 // Where replies go. Replace with the address you want replies sent to.
-const REPLY_EMAIL = "you@example.com";
+const REPLY_EMAIL = "light@alexius.studio";
 const REPLY_SUBJECT = "Re: Letter to Orb";
 
 // Links shown under the letter.
@@ -449,7 +449,7 @@ function buildLetter() {
 }
 buildLetter();
 
-// Luminance falls off from the centre of the letter, with a little
+// Luminance falls off from the center of the letter, with a little
 // variation per letter. (15% stronger: falloff .32 → .368, floor .62 → .563.)
 function setLuminance() {
   const box = textEl.getBoundingClientRect();
