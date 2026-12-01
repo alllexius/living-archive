@@ -34,7 +34,7 @@
     filter: blur(10px); transform: scale(1.06);
   }
 
-  /* Fine grain over everything. It also breaks up the color steps a
+  /* Fine grain over everything. It also breaks up the colour steps a
      field this subtle would otherwise show. */
   #grain {
     position: fixed; inset: 0; z-index: 1; pointer-events: none;
@@ -141,9 +141,44 @@
     opacity: 0; transition: opacity 2s ease;
   }
   #after.show { opacity: .85; }
-  #after a { color: inherit; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 1px; }
-  #after a:hover { opacity: .7; }
   #after .sep { margin: 0 .9em; opacity: .5; }
+
+  /* The line to the archive, set apart below the other links.
+     (#text #enter, so it outranks the letter's own paragraph spacing.) */
+  #text #enter {
+    margin-top: 2.5rem; font-size: .85em; letter-spacing: .08em;
+    opacity: 0; transition: opacity 2s ease;
+  }
+  #text #enter.show { opacity: .85; }
+
+  /* Links: the afterimage, toward light. On hover the word dissolves
+     into a ball of white light with the star's violet rim, over 1.2s.
+     When the cursor leaves, it returns to ink slowly, over 4s.
+     The orb's size is the width line below: 200% of the link's width. */
+  #after a, #enter a {
+    position: relative; display: inline-block; isolation: isolate;
+    color: inherit; text-decoration: none;
+    border-bottom: 1px solid currentColor; padding-bottom: 1px;
+    transition: color 4s ease-out, filter 4s ease-out, border-color 4s ease-out;
+  }
+  #after a::before, #enter a::before {
+    content: ""; position: absolute; left: 50%; top: 50%; z-index: -1;
+    width: 200%; aspect-ratio: 1; border-radius: 50%;
+    transform: translate(-50%, -50%) scale(.25);
+    background: radial-gradient(closest-side,
+      #fff 0%, #fff 22%, rgba(226,220,255,.95) 40%,
+      rgba(185,172,252,.7) 60%, rgba(150,135,240,.3) 80%, rgba(150,135,240,0) 100%);
+    filter: blur(8px); opacity: 0; pointer-events: none;
+    transition: opacity 4s ease-out, transform 4s ease-out;
+  }
+  #after a:hover, #enter a:hover {
+    color: #fff; border-color: transparent; filter: blur(2px);
+    transition: color 1.2s ease-in, filter 1.2s ease-in, border-color 1.2s ease-in;
+  }
+  #after a:hover::before, #enter a:hover::before {
+    opacity: 1; transform: translate(-50%, -50%) scale(1);
+    transition: opacity 1.2s ease-in, transform 1.2s ease-in;
+  }
 
   /* Skip link, always available */
   #skip {
@@ -155,7 +190,8 @@
   #skip:hover { color: rgba(233,230,242,.7); }
 
   @media (prefers-reduced-motion: reduce) {
-    #star, #star.unfold, .ch, #prompt, #after { transition-duration: .4s !important; }
+    #star, #star.unfold, .ch, #prompt, #after, #enter,
+    #after a, #enter a, #after a::before, #enter a::before { transition-duration: .4s !important; }
     .ch.on, #star .breath, #grain { animation: none; }
     #field { filter: blur(10px); }
   }
@@ -190,9 +226,8 @@ const STAR_BREATH = 6;
 const STAR_GRAIN = 0.35;
 
 // Where replies go. Replace with the address you want replies sent to.
-const REPLY_EMAIL = "light@alexius.studio";
+const REPLY_EMAIL = "you@example.com";
 const REPLY_SUBJECT = "Re: Letter to Orb";
-const REPLY_BODY = "\n -`✦´- "; // Use \n for line breaks
 
 // Links shown under the letter.
 const LINKS = [
@@ -447,10 +482,16 @@ function buildLetter() {
     .concat(LINKS.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${l.label}</a>`))
     .join('<span class="sep">·</span>');
   textEl.appendChild(after);
+
+  // the line to the archive, on its own
+  const enter = document.createElement("p");
+  enter.id = "enter";
+  enter.innerHTML = '<a href="https://alexius.studio/archive.html">Enter the archive</a>';
+  textEl.appendChild(enter);
 }
 buildLetter();
 
-// Luminance falls off from the center of the letter, with a little
+// Luminance falls off from the centre of the letter, with a little
 // variation per letter. (15% stronger: falloff .32 → .368, floor .62 → .563.)
 function setLuminance() {
   const box = textEl.getBoundingClientRect();
@@ -479,6 +520,7 @@ function finish() {
   clearTimeout(timer);
   chars.forEach(s => s !== "PARA" && s.classList.add("on"));
   $("after").classList.add("show");
+  $("enter").classList.add("show");
   done = true; typing = false;
 }
 
