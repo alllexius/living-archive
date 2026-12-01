@@ -3,696 +3,532 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
   <meta name="author" content="Alexius Odom">
+
   <meta name="copyright" content="© 2026 Alexius Odom. Images, recordings, writing, and studies: all rights reserved.">
 
   <!-- © 2026 Alexius Odom. The images, recordings, writing, and studies on this
      site are Alexius Odom's and are protected under U.S. copyright law.
      Unauthorized use is prohibited. The site's code was written with a
      large language model, under Alexius Odom's direction, and tuned by hand. -->
-  
-  <title>Alexius</title>
-  <link rel="icon" href="assets/favicon.png" type="image/x-icon">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="interference.css">
+
+<title>Letter to Orb</title>
+<link rel="icon" href="assets/favicon.png" type="image/x-icon">
+
+<style>
+  /* ---------- Changeable Settings ---------- */
+  :root {
+    --ink-dark: #0c0b12;        /* letter colour once the page has inverted */
+    --ink-light: #e9e6f2;       /* letter colour if INVERT is turned off */
+    --type-font: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --page-grain: .07;          /* fine grain over the whole page. 0 = none */
+  }
+
+  html, body { margin: 0; height: 100%; background: #16161D; overflow: hidden; }
+  body { font-family: var(--type-font); color: var(--ink-light); }
+
+  /* Gradient interference field */
+  #field {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    filter: blur(10px); transform: scale(1.06);
+  }
+
+  /* Fine grain over everything. It also breaks up the colour steps a
+     field this subtle would otherwise show. */
+  #grain {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    opacity: var(--page-grain); mix-blend-mode: overlay;
+    animation: grain 1s steps(8) infinite;
+  }
+  @keyframes grain {
+    0%   { background-position: 0 0; }
+    100% { background-position: 173px 97px; }
+  }
+
+  /* Star */
+  #star {
+    position: fixed; left: 50%; top: 46%;
+    width: min(46vmin, 360px); aspect-ratio: 1;
+    transform: translate(-50%, -50%) scale(.55);
+    opacity: 0; filter: brightness(.35);
+    background: none; border: 0; padding: 0; cursor: pointer;
+    transition: opacity 4.5s ease, transform 4.5s ease, filter 4.5s ease;
+    z-index: 3;
+  }
+  #star.lit { opacity: 1; filter: brightness(1); transform: translate(-50%, -50%) scale(1); }
+  #star.unfold {
+    transition: opacity 1.8s ease, transform 1.8s cubic-bezier(.6,0,.2,1), filter 1.8s ease;
+    opacity: 0; filter: brightness(2.2) blur(6px);
+    transform: translate(-50%, -50%) scale(6) rotate(45deg);
+    pointer-events: none;
+  }
+  #star canvas, #star img { width: 100%; height: 100%; display: block; }
+  #star:focus-visible { outline: 1px solid rgba(255,255,255,.4); outline-offset: 8px; border-radius: 50%; }
+
+  /* The breath: one slow swell of light and size, then back. */
+  #star .breath { animation: breathe var(--breath, 6s) ease-in-out infinite; }
+  @keyframes breathe {
+    0%, 100% { transform: scale(.96);  filter: brightness(.86); }
+    50%      { transform: scale(1.04); filter: brightness(1.14); }
+  }
+
+  /* The directive surfaces out of the star's centre and settles below it.
+     It sits behind the star, so it is born inside the light. */
+  #prompt {
+    position: fixed; left: 50%; top: calc(46% + min(25vmin, 195px));
+    transform: translate(-50%, calc(-1 * min(25vmin, 195px))) scale(.5);
+    filter: blur(5px);
+    background: none; border: 0; padding: .6em 1em; margin: 0;
+    font: 13px var(--type-font); letter-spacing: .18em; text-transform: lowercase;
+    color: rgba(233,230,242,.55); opacity: 0;
+    transition: opacity 3s ease, transform 3.4s cubic-bezier(.2,.7,.2,1), filter 3s ease;
+    z-index: 2; pointer-events: none; white-space: nowrap; cursor: pointer;
+  }
+  #prompt.show {
+    opacity: 1; filter: blur(0); pointer-events: auto;
+    transform: translate(-50%, 0) scale(1);
+  }
+  #prompt.gone { transition: opacity .6s ease; opacity: 0; pointer-events: none; }
+  #prompt:hover { color: rgba(233,230,242,.8); }
+  #prompt:focus-visible { outline: 1px solid rgba(255,255,255,.4); outline-offset: 4px; }
+
+  /* Inversion: a white field with "difference" blending inverts
+     everything beneath it. It opens as a circle from the star with a
+     soft, blurred edge — the same feathering as the main site: solid
+     to 70% of the radius, fading to nothing at the rim. --r is the
+     radius, driven by the script. */
+  #invert {
+    position: fixed; inset: 0; background: #fff; mix-blend-mode: difference;
+    --r: 0px;
+    -webkit-mask-image: radial-gradient(circle at 50% 46%, #000 calc(var(--r) * .7), transparent var(--r));
+            mask-image: radial-gradient(circle at 50% 46%, #000 calc(var(--r) * .7), transparent var(--r));
+    z-index: 4; pointer-events: none;
+  }
+
+  /* Letter */
+  #letter {
+    position: fixed; inset: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: center;
+    padding: 8vh 7vw; box-sizing: border-box; overflow-y: auto;
+    pointer-events: none;
+  }
+  #letter.active { pointer-events: auto; }
+  #text {
+    max-width: 38rem; font-size: clamp(14px, 1.6vw, 17px); line-height: 1.9;
+    color: var(--ink-dark);
+  }
+  body.no-invert #text { color: var(--ink-light); }
+  #text p { margin: 0 0 1.3em; }
+  .word { display: inline-block; white-space: nowrap; }
+  .ch {
+    display: inline-block; opacity: 0;
+    transition: opacity .5s ease;
+    text-shadow: 0 0 4px rgba(12, 11, 18, .28);
+  }
+  body.no-invert .ch { text-shadow: 0 0 8px rgba(233, 230, 242, .45); }
+  .ch.on {
+    opacity: var(--lum, 1);
+    animation: bob var(--dur, 4s) ease-in-out var(--delay, 0s) infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(calc(var(--amp, .8px) * -1)); }
+  }
+
+  #after {
+    margin-top: 2.4em; font-size: .85em; letter-spacing: .08em;
+    opacity: 0; transition: opacity 2s ease;
+  }
+  #after.show { opacity: .85; }
+  #after a { color: inherit; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 1px; }
+  #after a:hover { opacity: .7; }
+  #after .sep { margin: 0 .9em; opacity: .5; }
+
+  /* Skip link, always available */
+  #skip {
+    position: fixed; top: 14px; right: 18px; z-index: 6;
+    font: 11px var(--type-font); letter-spacing: .14em;
+    color: rgba(233,230,242,.35); background: none; border: 0; cursor: pointer;
+    mix-blend-mode: difference;
+  }
+  #skip:hover { color: rgba(233,230,242,.7); }
+
+  @media (prefers-reduced-motion: reduce) {
+    #star, #star.unfold, .ch, #prompt, #after { transition-duration: .4s !important; }
+    .ch.on, #star .breath, #grain { animation: none; }
+    #field { filter: blur(10px); }
+  }
+</style>
 </head>
 <body>
-  
-<canvas id="field-canvas" aria-hidden="true"></canvas>
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div id="grain" aria-hidden="true"></div>
 
-<a href="index.html" id="site-title">Alexius</a>
+  <button id="star" aria-label="Emerge"></button>
+  <button id="prompt" type="button">click me to emerge</button>
 
-<h1 id="page-title">Archive</h1>
+  <div id="invert" aria-hidden="true"></div>
 
-<button id="veil-btn" type="button"
-        aria-label="Shift the field"
-        aria-expanded="false"
-        aria-controls="centre-nav"></button>
-
-<nav id="centre-nav" aria-label="Site">
-  <a href="index.html">Condition</a>
-  <a href="archive.html" aria-current="page">Archive</a>
-  <a href="field-notes.html">Field Notes</a>
-  <a href="field-drift.html">Field Drift</a>
-  <a href="contact.html">Contact</a>
-</nav>
-
-<div id="invert-veil" aria-hidden="true"></div>
-
-
-<div class="page">
-
-  <main class="prose" style="grid-column: 1 / -1; display: contents;">
-    
-    <!-- ==========================================================
-
-         Duplicate the whole <article> block per entry.
-    
-         ========================================================== -->
-
-    <h2 style="grid-column: 1 / -1;">Ganzfeld Experience — Segment One <span class="quiet">(30 mins minumum)</span></h2>
-
-    <article class="study" id="study_001-X" data-date="2026-10-01">
-      <div class="study-head">
-        <span class="study-number">GANZFELD #001-X</span>
-      </div>
-        <img src="assets/261001_ganzfeld_witness_001-X.jpg"
-             alt="Handwritten notes in white ink on black paper detailing Witness #002's Ganzfeld experience.">
-      </figure>
-      
-        
-    <!-- 
-    
-    Entry
-
-    -->   
-    
-    <article class="study" id="study_001-3" data-date="2026-09-16">
-      <div class="study-head">
-        <span class="study-number">GANZFELD #001-3</span>
-      </div>
-
-       <figure>
-        <audio controls src="assets/260916_ganzfeldGoggles_witness_001-3b.m4a"></audio>
-      </figure>
-      
-      <p class="note">
-       Witness #001's emotional state calmed as the experience went on. Time-shifting occurred as 
-        past and familiar sensations felt as though they were being experienced in the present as
-        déjà vu. The dream and waking states became harder to distinguish toward the end of the session.
-      </p>
-
-      <dl class="periphery">
-
-        <dt>Duration</dt>
-        <dd>45 minutes</dd>
-
-        <dt>Light Reduction</dt>
-        <dd>Passive filter</dd>
-        <dd>about -70%</dd>
-        
-        <dt>Noise Reduction</dt>
-        <dd>33 dB foam tips</dd>
-        <dd>34 dB ear muffs</dd>
-
-        <dt>Heart Rate | Start</dt>
-        <dd>85 BPM @ 19:15</dd>
-
-        <dt>Heart Rate | End</dt>
-        <dd>74 BPM @ 20:02</dd>
-        
-        <dt>Room Temperature</dt>
-        <dd>73°F | 23°C</dd>
-
-      </dl>
-
-      <p class="Issues">
-        
-      </p>
-    </article>
-        
-    <!-- 
-    
-    Entry
-
-    -->    
-    
-    <article class="study" id="study_002-2" data-date="2026-09-15">
-      <div class="study-head">
-        <span class="study-number">GANZFELD #002-2</span>
-      </div>
-
-      <figure>
-        <!-- NOTE: export a still or short loop from the study.
-             Keep images under ~500 KB (export at 1600px wide,
-             quality ~80). This helps keep the site optimized,
-             even on bad WiFi. -->
-        <img src="assets/260915_ganzfeld_witness_002-2.jpg"
-             alt="Handwritten notes in white ink on black paper detailing Witness #002's Ganzfeld experience.">
-      </figure>
-      
-      <p class="note">
-       Witness #002 described the session as comforting. The sensations of their heartbeat were felt and
-        heard more intensely than they ever perceived before. Experienced time dilation and blue-green streaks 
-        flickering across their mind's eye.
-      </p>
-
-      <dl class="periphery">
-
-        <dt>Duration</dt>
-        <dd>45 minutes</dd>
-
-        <dt>Light Reduction</dt>
-        <dd>Passive filter</dd>
-        <dd>-70% to -90%</dd>
-        
-        <dt>Noise Reduction</dt>
-        <dd>33 dB foam tips</dd>
-        <dd>34 dB ear muffs</dd>
-
-        <dt>Heart Rate | Start</dt>
-        <dd>78 BPM @ 13:40</dd>
-
-        <dt>Heart Rate | End</dt>
-        <dd>78 BPM @ 14:28</dd>
-        
-        <dt>Room Temperature</dt>
-        <dd>73°F | 23°C</dd>
-
-      </dl>
-
-      <p class="contradiction">
-        Witness #002's session was intercepted by the ambient light spill emitted from a phone and 
-        smartwatch. Must always remove prior to engaging in the experience to prevent unwelcome 
-        ambient light spill. Investing in a lux meter will help ensure light levels within the space
-        are consistently present.
-      </p>
-    </article>
-        
-    <!-- 
-    
-    Entry
-
-    -->    
-    
-    <article class="study" id="study_004-1" data-date="2026-08-18">
-      <div class="study-head">
-        <span class="study-number">GANZFELD #004-1</span>
-      </div>
-
-      <p class="note">
-       Witness #004 experienced time dilation and relaxation. #004 expected to see an output of 
-        multiple colors. The lack of clear, external stimulation directed their attention to their 
-        heartbeat and sensations they experienced throughout their body. The 'blue' output of light
-        did not provoke visualizations. Identified 'floaters' in the shape of squiggles in 
-        their left eye and the retinal branching in both eyes.  
-      </p>
-
-      <dl class="periphery">
-
-        <dt>Light Program</dt>
-        <dd>ganzfeld_program_001</dd>
-
-        <dt>Light Reduction</dt>
-        <dd>Passive filter</dd>
-        <dd>-70% to -90%</dd>
-        
-        <dt>Noise Reduction</dt>
-        <dd>33 dB foam tips</dd>
-        <dd>34 dB ear muffs</dd>
-
-        <dt>Heart Rate | Start</dt>
-        <dd>72 BPM @ 20:38</dd>
-
-        <dt>Heart Rate | End</dt>
-        <dd>62 BPM @ 21:13</dd>
-        
-        <dt>Room Temperature</dt>
-        <dd>73°F | 23°C</dd>
-
-      </dl>
-
-      <p class="contradiction">
-        The blue-toned light did not provoke Witness #004 to experience any visualizations.
-        They became hyperaware of the lack of external stimulation and had to actively focus and locate external 
-        data to prevent falling asleep. 
-      </p>
-    </article>
-        
-    <!-- 
-    
-    Entry
-
-    -->    
-    
-    <article class="study" id="study_001-1" data-date="2026-08-18">
-      <div class="study-head">
-        <span class="study-number">GANZFELD #001-1</span>
-      </div>
-
-      <figure>
-        <!-- NOTE: export a still or short loop from the study.
-             Keep images under ~500 KB (export at 1600px wide,
-             quality ~80). This helps keep the site optimized,
-             even on bad WiFi. -->
-        <audio controls src="assets/260818_ganzfeldGoggles_witness_001-1_compressed.mp3"></audio>
-        <figcaption>Witness 001-1 - Ganzfeld Experience, seeing
-        </figcaption>
-      </figure>
-
-      <p class="note">
-        Witness #001 encountered visual phenomena within 10 minutes of the session. Attempts made to contain the 
-        phenomena resulted in its absence, and this absence increased restlessness. When their mind began to wander,
-        they felt as though they were "sleeping with open eyes". The experience after 20 minutes was reminiscent of 
-        being a fetus. Colors were unrecognizable, but more saturated. 
-      </p>
-
-      <dl class="periphery">
-
-        <dt>Light Source</dt>
-        <dd>Red LED PAR38 15W</dd>
-        
-        <dt>Noise Reduction</dt>
-        <dd>28 dB foam tips</dd>
-
-        <dt>Heart Rate | Start</dt>
-        <dd>79 BPM @ 19:55</dd>
-
-        <dt>Heart Rate | End</dt>
-        <dd>68 BPM @ 20:22</dd>
-        
-        <dt>Room Temperature</dt>
-        <dd>73°F | 23°C</dd>
-
-      </dl>
-
-      <p class="contradiction">
-        Witness #001 was tired prior to the session, yet still experienced 'seeing' with the Ganzfeld goggles. Will need 
-        to resolve comfort with the Ganzfeld goggles and a supportive position for witnesses to sustain for at least 30 
-        minutes. Do we 'see' with the eyes or the mind? Seeing with the eyes -- an auxiliary link with the recording of 
-        time?
-      </p>
-    </article>
-        
-    <!-- 
-    
-    Entry
-
-    -->    
-
-    <article class="study" id="study_000-2" data-date="2026-08-30">
-      <div class="study-head">
-        <span class="study-number">GANZFELD #000-2</span>
-      </div>
-
-      <figure>
-        <!-- NOTE: export a still or short loop from the study.
-             Keep images under ~500 KB (export at 1600px wide,
-             quality ~80). This helps keep the site optimized,
-             even on bad WiFi. -->
-        <img src="assets/260901_ganzfeld_feelings.png"
-             alt="Witness 000-1 - Ganzfeld Experience, warm and bright">
-        <figcaption>Witness 000-1 - Ganzfeld Experience, warm and bright
-        </figcaption>
-      </figure>
-
-      <p class="note">
-        The eye begins to generate strong visualizations about 30 minutes into the experience. The images produced colors
-        that are not identifiable within the wheel of common colors. Witnessed ever-shifting grooves that took on 
-        immeasurable shapes without structure. "Colors" and visualizations continued with eyes closed.   
-      </p>
-
-      <dl class="periphery">
-
-        <dt>Light Source</dt>
-        <dd>Red LED PAR38 15W</dd>
-        
-        <dt>Noise Reduction</dt>
-        <dd>28 dB foam tips</dd>
-
-        <dt>Heart Rate | Start</dt>
-        <dd>72 BPM @ 19:55</dd>
-
-        <dt>Heart Rate | End</dt>
-        <dd>59 BPM @ 20:40</dd>
-        
-        <dt>Room Temperature</dt>
-        <dd>73°F | 23°C</dd>
-
-      </dl>
-
-      <p class="contradiction">
-        Pulsations witnessed. Is this influenced by the heartbeat? Feedback was experienced while attempting to 
-        influence the generated imagery. Influence was welcomed, but control of the experience resulted in a blank
-        canvas. Is this a collaborative experience with the nervous system?        
-      </p>
-    </article>
-
-    <h2 style="grid-column: 1 / -1;">Gradient Interference — Segment One <span class="quiet">(80 studies)</span></h2>
-
-    <!-- ==========================================================
-
-         Duplicate the whole <article> block per entry.
-    
-         ========================================================== -->
-
-    
-    <!-- 
-    
-    Entry
-
-    -->
-
-
-    <article class="study" id="study-084"  data-date="2026-08-04">
-      <div class="study-head">
-        <span class="study-number">STUDY #084</span>
-      </div>
-
-      <figure>
-        <!-- NOTE: export a still or short loop from the study.
-             Keep images under ~500 KB (export at 1600px wide,
-             quality ~80). This helps keep the site optimized,
-             even on bad WiFi. -->
-        <img src="assets/light_TD_study_GradientInterference_084.gif"
-             alt="A slowly fading blurred black and white noisy gradient." class="non-clickable">
-        <figcaption>#084 — Gradient Interference, non-harmonic</figcaption>
-      </figure>
-
-      <p class="note">
-        ... If I choose a hidden fundamental baseline of 0.0001 Hz, my frequencies scale upward into whole 
-        integers: (0.007 Hz): 70th Harmonic | (0.0300 Hz): 300th Harmonic | (0.0082 Hz): 
-        82nd Harmonic | (0.0067 Hz): 67th Harmonic
-      </p>
-
-      <dl class="periphery">
-
-        <dt>Frequencies</dt>
-        <dd>0.007 Hz</dd>
-        <dd>0.03 Hz</dd>
-        <dd>0.0082 Hz</dd>
-        <dd>0.0067 Hz</dd>
-
-        <dt>Beat Frequency</dt>
-        <dd>~42.9 min</dd>
-
-      </dl>
-    </article>
-
-      
-      <article class="study" id="study-071" data-date="2026-06-13">
-      <div class="study-head">
-        <span class="study-number">STUDY #071</span>
-      </div>
-
-      <figure>
-        <!-- NOTE: export a still or short loop from the study.
-             Keep images under ~500 KB (export at 1600px wide,
-             quality ~80). This helps keep the site optimized,
-             even on bad WiFi. -->
-        <img src="assets/light_TD_study_GradientInterference_071.png"
-             alt="A blurred, black circle against a white background.">
-        <figcaption>#071 — Gradient Interference, non-harmonic</figcaption>
-      </figure>
-
-      <p class="note">
-        Constructive and destructive radial interference. Photoreceptors fatigued - experiencing negative afterimages.
-        Static generation with eyes open and closed.
-
-      </p>
-
-      <dl class="periphery">
-
-        <dt>Frequencies</dt>
-        <dd>0.0003 Hz (&asymp;55.6 mins)</dd>
-        <dd>0.0063 Hz (&asymp;2.6 mins)</dd>
-        <dd>0.0077 Hz (&asymp;2.3 mins)</dd>
-        <dd>0.0087 Hz (&asymp;1.9 mins)</dd>
-        <dd>2.5 Hz (&asymp;0.4 sec)</dd>
-
-
-        <dt>Heart Rate</dt>
-        <dd>62 BPM</dd>
-
-        <dt>Room Temperature</dt>
-        <dd>75°F | 24°C</dd>
-
-      </dl>
-
-      <p class="contradiction">
-        Presence: Centric and illusory. The edges of any definable shape do not appear solid. Experienced a 
-        feedback response between the gradients of 2D and 3D. Physiological shifts are the negative afterimages.
-        Shifts of dimensionality?
-      </p>
-    </article>
-    
-    <!-- 
-    
-    Entry
-
-    -->    
-    
-    <article class="study" id="study-062" data-date="2026-05-21">
-      <div class="study-head">
-        <span class="study-number">STUDY #062</span>
-      </div>
-
-      <figure>
-        <!-- NOTE: export a still or short loop from the study.
-             Keep images under ~500 KB (export at 1600px wide,
-             quality ~80). This helps keep the site optimized,
-             even on bad WiFi. -->
-        <img src="assets/light_TD_study_GradientInterference_062.png"
-             alt="Black circle in the center framed by white ring. The white ring is within a black rectangular frame.">
-        <figcaption>#062 — Gradient Interference, non-harmonic</figcaption>
-      </figure>
-
-      <p class="note">
-        Afterimage experiences are strong because of the sharp vividness between the black and white.
-        Once the frame neutralizes and the visual field is gray, the eye begins to generate its own noise. 
-      </p>
-
-      <dl class="periphery">
-
-        <dt>Frequencies</dt>
-        <dd>0.0003 Hz (&asymp;55.6 mins)</dd>
-        <dd>0.0079 Hz (&asymp;2.1 mins)</dd>
-        <dd>0.0087 Hz (&asymp;1.9 mins)</dd>
-        <dd>0.0635 Hz (&asymp;15.75 sec)</dd>
-        <dd>0.0728 Hz (&asymp;13.7 sec)</dd>
-
-      </dl>
-
-      <p class="contradiction">
-        Presence: Visualized. Fatigued photoreceptors. Is the presence explainable? 
-        Must presence be justified? The main physiological shifts are negative afterimages. 
-      </p>
-    </article>
-
-    <!-- 
-    
-    Entry
-
-    -->
-    
-    <article class="study" id="study-049" data-date="2026-04-23">
-      <div class="study-head">
-        <span class="study-number">STUDY #049</span>
-      </div>
-
-      <figure>
-        <!-- NOTE: export a still or short loop from the study.
-             Keep images under ~500 KB (export at 1600px wide,
-             quality ~80). This helps keep the site optimized,
-             even on bad WiFi. -->
-        <img src="assets/light_TD_study_GradientInterference_049a.png"
-             alt="Two blurred circles, red and blue, against a black field.">
-        <figcaption>#049 — Gradient Interference, non-harmonic</figcaption>
-      </figure>
-
-      <p class="note">
-        An afterimage of a blue or red circle is present when the radial interference is destructive. 
-        Randomized moments of the circle shifting to purple, and once it fades, a green afterimage is present.
-
-      </p>
-
-      <dl class="periphery">
-
-        <dt>Frequencies</dt>
-        <dd>0.003 Hz / 0.0056 Hz (&asymp;1:1.867)</dd>
-
-        <dt>Sub-perceptual</dt>
-        <dd>20 Hz — felt, not seen</dd>
-
-        <dt>Emergent beat</dt>
-        <dd>0.0026 Hz &asymp; 6.4 min</dd>
-
-      </dl>
-
-      <p class="contradiction">
-        Presence: unresolved. The light is not absent. Presence is not consistent. 
-        When the red circle emerges from the dark, the body is more excited and calms when the 
-        blue circle emerges. Main physiological shifts are the negative afterimages. 
-      </p>
-    </article>
-
-   
-    <!-- 
-    
-    Entry
-
-    -->
-
-
-    <article class="study" id="study-036" data-date="2026-04-03">
-      <div class="study-head">
-        <span class="study-number">STUDY #036</span>
-      </div>
-
-      <figure>
-        <!-- NOTE: export a still or short loop from the study.
-             Keep images under ~500 KB (export at 1600px wide,
-             quality ~80). This helps keep the site optimized,
-             even on bad WiFi. -->
-        <img src="assets/light_TD_study_GradientInterference_036.png"
-             alt="Handwritten notes in white ink against black paper detailing the HSVs used in experience.">
-        <figcaption>#036 — HSV Adjustments</figcaption>
-      </figure>
-
-      <p class="note">
-        Experimenting with black gels to detect how the shadows and light interact with the space. 
-        Shadows are sharp, creating imagined dimensionality within the space. Eye movements: slow. Experiencing 
-        flashes of light. The gel sheets help aid in the tangibility of the gradient interference.
-
-
-      </p>
-
-      <dl class="periphery">
-
-        <dt>Frequencies</dt>
-        <dd>0.0037 Hz / 0.007 Hz (&asymp;1:1.892)</dd>
-
-        <dt>Emergent beat</dt>
-        <dd>0.0033 Hz &asymp; 5.1 min</dd>
-
-      </dl>
-
-      <p class="contradiction">
-        Presence: Tangible. Why does the center feel “safe”? 
-        Safe from what? Is it because the center feels stable? 
-        What if I remove that sense of stability? Centeredness? How? Resolve framing.
- 
-      </p>
-    </article>
-
-
-    <!-- 
-    
-    Entry
-
-    -->
-
-
-    <article class="study" id="study-017"  data-date="2026-02-18">
-      <div class="study-head">
-        <span class="study-number">STUDY #017</span>
-      </div>
-
-      <figure>
-        <!-- NOTE: export a still or short loop from the study.
-             Keep images under ~500 KB (export at 1600px wide,
-             quality ~80). This helps keep the site optimized,
-             even on bad WiFi. -->
-        <img src="assets/light_TD_study_GradientInterference_017a.png"
-             alt="A dark, gray ring softly blurred against a black background." class="non-clickable">
-        <figcaption>#017 — Gradient Interference, non-harmonic</figcaption>
-      </figure>
-
-      <p class="note">
-        The momentary superposition finds the retina as I am plumbing the dark field for something to engage with. 
-        When it does, it fades away.
-
-      </p>
-
-      <dl class="periphery">
-
-        <dt>Frequencies</dt>
-        <dd>0.0042 Hz / 0.0033 Hz (&asymp;1:1.273)</dd>
-
-        <dt>Emergent beat</dt>
-        <dd>0.0009 Hz &asymp; 18.5 min</dd>
-
-      </dl>
-
-      <p class="contradiction">
-        Experience: ~30 minutes. Lost track of time. I do not understand what I am seeing. Going to make incremental
-        adjustments to provoke varied responses. Presence? Uncertain.
-
- 
-      </p>
-    </article>
-
-
-    <!-- ==========================================================
-         THE ENTRY SCHEMA.
-
-           study-number   required
-           study-date     required
-           figure         image or video still + caption
-           audio          optional
-           note           record
-           periphery      instrument data (frequencies,
-                          physiological readings, witness)
-           contradiction  optional.
-
-         Duplicate the whole <article> block per entry.
-         ========================================================== -->
-    
-    <!-- ==========================================================
-         BLANK TEMPLATE — copy from here down to the closing
-         </article>, paste above this comment, fill in.
-         Delete any optional field that doesn't apply
-         (audio, contradiction).
-         ========================================================== -->
-    <!--
-    <article class="study" id="study-0XX">
-      <div class="study-head">
-        <span class="study-number">STUDY #0XX</span>
-        <span class="study-date">YYYY-MM-DD</span>
-      </div>
-
-      <figure>
-        <img src="assets/study-0XX.jpg" alt="Lorem Ipsum description.">
-        <figcaption>caption</figcaption>
-        <audio controls src="assets/study-0XX.m4a"></audio>
-      </figure>
-
-      <p class="note">
-        Lorem ipsum.
-      </p>
-
-      <dl class="periphery">
-        <dt>Operators</dt>      <dd>...</dd>
-        <dt>Frequencies</dt>    <dd>...</dd>
-        <dt>Sub-perceptual</dt>     <dd>...</dd>
-        <dt>Heart rate</dt>     <dd>...</dd>
-        <dt>Emergent beat</dt>     <dd>...</dd>
-        <dt>Witness</dt>        <dd>...</dd>
-      </dl>
-
-      <p class="contradiction">
-        Only if one genuinely attaches.
-      </p>
-    </article>
-    -->
-
+  <main id="letter" aria-live="polite">
+    <div id="text"></div>
   </main>
 
-  <footer class="site-foot">
-    SEGMENT ONE &mdash; LIVING ARCHIVE
-  </footer>
+  <button id="skip">plain view</button>
 
-</div>
+<script>
+/* ======================= Settings ======================= */
 
-<div class="fn-foot">20 MINUTES IN TRUE DARKNESS, DAILY</div>
+// Your star image. Leave empty to use the drawn star.
+// Put the image next to this file and write its name, e.g. "star.png".
+const STAR_SRC = "";
 
-<div id="cursor" aria-hidden="true"><img src="assets/cursor.png" alt=""></div>
-<script src="cursor.js?v=3"></script>
-<script src="interference.js?v=8"></script>
-<script src="deep-zoom.js?v=1"></script>
+// The star's breath: seconds for one full breath (half swelling, half settling).
+const STAR_BREATH = 6;
 
+// How strongly the fine grain moves through the star. 0 = clean.
+const STAR_GRAIN = 0.35;
 
-<!-- ==============================================================
-     ON SCROLL, IF YOU WANT TO CHANGE IT LATER
+// Where replies go. Replace with the address you want replies sent to.
+const REPLY_EMAIL = "you@example.com";
+const REPLY_SUBJECT = "Re: Letter to Orb";
 
-     To run this page as a one-at-a-time stage like Field Notes:
-       1. change  <div class="page">  to  <main class="fn-stage">
-          (and its closing tag), dropping the inner <main>
-       2. add  fn-entry  to each article's class: class="study fn-entry"
-       3. the entry will need to be wider than the 34em Field Notes
-          uses, or the periphery column collapses under the note
+// Links shown under the letter.
+const LINKS = [
+  { label: "Light Craft", href: "https://alexius.studio/" },
+  { label: "3D Work", href: "https://www.artstation.com/alexiuso" }
+];
 
-     ============================================================== -->
+// The letter. One string per paragraph.
+const LETTER = [
+  "Writing to the creators' line.",
+  "The nervous system is the fundamental responder to and creator of all that is witnessed, regardless of the tools used to make it. This work begins there: light observed in dark rooms, light striking film, rebuilt in 3D, with attention to how an image lands in the body.",
+  "Not every tool is accessible or understandable to me, but the front edge is my front door. I contribute light: look development, lighting, and 3D environments.",
+  "Emerging with gratitude,",
+  "alexius"
+];
 
+// true: the page inverts to a light ground and the letter is dark ink.
+// false: the page stays dark and the letter glows light.
+const INVERT = true;
+
+// Typing speed in milliseconds per character, and pauses.
+const TYPE_MS = 26, COMMA_PAUSE = 160, STOP_PAUSE = 320, PARA_PAUSE = 520;
+
+/* ===================== End of settings ===================== */
+
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = id => document.getElementById(id);
+if (!INVERT) document.body.classList.add("no-invert");
+
+/* ---------- Gradient interference field ----------
+   Ground #16161D, peak #242131: a difference you sense more than see.
+   One wave travels outward, one inward, one outward more slowly, so
+   the rings never settle on a direction. The whole field's strength
+   also rises and falls over about half a minute. */
+const field = $("field");
+const fctx = field.getContext("2d");
+let FW = 160, FH = 90, img;
+function sizeField() {
+  const aspect = innerWidth / innerHeight;
+  FW = 160; FH = Math.max(60, Math.round(160 / aspect));
+  field.width = FW; field.height = FH;
+  img = fctx.createImageData(FW, FH);
+}
+sizeField();
+addEventListener("resize", sizeField);
+
+// w > 0: rings travel outward. w < 0: inward.
+const sources = [
+  { x: .30, y: .40, ax: .08, ay: .06, sp: .00006, k: .21, w:  .00020 },
+  { x: .70, y: .55, ax: .07, ay: .08, sp: .00005, k: .19, w: -.00017 },
+  { x: .50, y: .30, ax: .10, ay: .05, sp: .00004, k: .17, w:  .00013 }
+];
+const DARK = [22, 22, 29], GLOW = [36, 33, 49]; // #16161D and #242131
+
+function drawField(t) {
+  const d = img.data;
+  const pts = sources.map((s, i) => ({
+    x: (s.x + Math.sin(t * s.sp + i * 2.1) * s.ax) * FW,
+    y: (s.y + Math.cos(t * s.sp * 1.3 + i) * s.ay) * FH,
+    k: s.k, w: s.w
+  }));
+  const breathe = 0.8 + 0.2 * Math.sin(t * 0.00021);   // the field's own slow breath
+  let p = 0;
+  for (let y = 0; y < FH; y++) {
+    for (let x = 0; x < FW; x++) {
+      let v = 0;
+      for (const s of pts) {
+        const dx = x - s.x, dy = y - s.y;
+        v += Math.sin(Math.sqrt(dx * dx + dy * dy) * s.k - t * s.w);
+      }
+      v = (v / pts.length + 1) / 2;          // 0..1
+      v = Math.pow(v, 1.35) * breathe;
+      d[p++] = DARK[0] + (GLOW[0] - DARK[0]) * v;
+      d[p++] = DARK[1] + (GLOW[1] - DARK[1]) * v;
+      d[p++] = DARK[2] + (GLOW[2] - DARK[2]) * v;
+      d[p++] = 255;
+    }
+  }
+  fctx.putImageData(img, 0, 0);
+}
+let last = 0;
+function loop(t) {
+  if (t - last > 33) { drawField(t); last = t; }  // about 30 fps
+  if (!reduceMotion) requestAnimationFrame(loop);
+}
+reduceMotion ? drawField(0) : requestAnimationFrame(loop);
+
+/* ---------- Page grain ---------- */
+(function () {
+  const g = document.createElement("canvas");
+  g.width = g.height = 160;
+  const c = g.getContext("2d"), id = c.createImageData(160, 160), d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = Math.random() * 255;
+    d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+  }
+  c.putImageData(id, 0, 0);
+  $("grain").style.backgroundImage = `url(${g.toDataURL()})`;
+})();
+
+/* ---------- Star ----------
+   Drawn once, then grain moves through it about twelve times a second,
+   so the light is never quite still. The breath is in the CSS. */
+const star = $("star");
+const S = 600;
+const sc = document.createElement("canvas");
+sc.width = sc.height = S;
+sc.className = "breath";
+star.style.setProperty("--breath", STAR_BREATH + "s");
+star.appendChild(sc);
+const sctx = sc.getContext("2d");
+
+const base = document.createElement("canvas");
+base.width = base.height = S;
+let grains = [];
+
+function drawnStar(g) {
+  const m = S / 2;
+  // the violet halo it sits in
+  const h = g.createRadialGradient(m, m, 0, m, m, m);
+  h.addColorStop(0,   "rgba(210,200,255,.7)");
+  h.addColorStop(.14, "rgba(165,150,245,.36)");
+  h.addColorStop(.38, "rgba(120,105,220,.13)");
+  h.addColorStop(.7,  "rgba(90,80,190,.035)");
+  h.addColorStop(1,   "rgba(80,70,180,0)");
+  g.fillStyle = h; g.fillRect(0, 0, S, S);
+
+  g.globalCompositeOperation = "lighter";   // light adds to light
+
+  // rays, each built from layered passes so no edge is hard
+  function ray(angle, len, width, alpha) {
+    for (let i = 0; i < 5; i++) {
+      const wv = width * (1 + i * 2.4), a = alpha * Math.pow(.55, i);
+      g.save(); g.translate(m, m); g.rotate(angle);
+      const lg = g.createLinearGradient(0, 0, len, 0);
+      lg.addColorStop(0,   `rgba(255,255,255,${a})`);
+      lg.addColorStop(.35, `rgba(215,210,255,${a * .55})`);
+      lg.addColorStop(1,   "rgba(180,170,255,0)");
+      g.fillStyle = lg;
+      g.beginPath();
+      g.moveTo(0, -wv);
+      g.quadraticCurveTo(len * .3, -wv * .35, len, 0);
+      g.quadraticCurveTo(len * .3,  wv * .35, 0, wv);
+      g.closePath(); g.fill();
+      g.restore();
+    }
+  }
+  ray(-Math.PI / 2, m * .98, 6.0, .5);    // up
+  ray( Math.PI / 2, m * .98, 6.0, .5);    // down
+  ray(0,            m * .92, 5.4, .46);   // right
+  ray(Math.PI,      m * .92, 5.4, .46);   // left
+  for (let i = 0; i < 4; i++) ray(Math.PI / 4 + i * Math.PI / 2, m * .32, 1.4, .16);
+
+  // the core
+  const c = g.createRadialGradient(m, m, 0, m, m, m * .5);
+  c.addColorStop(0,   "rgba(255,255,255,1)");
+  c.addColorStop(.1,  "rgba(255,255,255,.92)");
+  c.addColorStop(.25, "rgba(235,230,255,.5)");
+  c.addColorStop(.55, "rgba(185,175,250,.14)");
+  c.addColorStop(1,   "rgba(150,140,240,0)");
+  g.fillStyle = c; g.fillRect(0, 0, S, S);
+  g.globalCompositeOperation = "source-over";
+}
+
+// Grain only where there is light: each noise frame is cut to the star's shape.
+function prepare(draw) {
+  const b = base.getContext("2d");
+  b.clearRect(0, 0, S, S);
+  draw(b);
+  grains = [];
+  if (STAR_GRAIN > 0) {
+    for (let f = 0; f < 6; f++) {
+      const n = document.createElement("canvas");
+      n.width = n.height = S;
+      const nc = n.getContext("2d"), id = nc.createImageData(S, S), d = id.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const v = Math.random() * 255;
+        d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+      }
+      nc.putImageData(id, 0, 0);
+      nc.globalCompositeOperation = "destination-in";
+      nc.drawImage(base, 0, 0);
+      grains.push(n);
+    }
+  }
+  paint(0);
+}
+
+function paint(k) {
+  sctx.clearRect(0, 0, S, S);
+  sctx.globalCompositeOperation = "source-over";
+  sctx.globalAlpha = 1;
+  sctx.drawImage(base, 0, 0);
+  if (grains.length) {
+    sctx.globalCompositeOperation = "overlay";
+    sctx.globalAlpha = STAR_GRAIN;
+    sctx.drawImage(grains[k % grains.length], 0, 0);
+    sctx.globalCompositeOperation = "source-over";
+    sctx.globalAlpha = 1;
+  }
+}
+
+if (STAR_SRC) {
+  const im = new Image();
+  im.onload = () => prepare(g => {
+    const k = Math.min(S / im.width, S / im.height);
+    const w = im.width * k, h = im.height * k;
+    g.drawImage(im, (S - w) / 2, (S - h) / 2, w, h);
+  });
+  im.src = STAR_SRC;
+} else {
+  prepare(drawnStar);
+}
+
+let gk = 0, gl = 0, grainOn = !reduceMotion;
+function grainLoop(t) {
+  if (!grainOn) return;
+  if (t - gl > 83) { paint(++gk); gl = t; }
+  requestAnimationFrame(grainLoop);
+}
+requestAnimationFrame(grainLoop);
+
+requestAnimationFrame(() => requestAnimationFrame(() => star.classList.add("lit")));
+setTimeout(() => $("prompt").classList.add("show"), reduceMotion ? 300 : 3200);
+
+/* ---------- Letter ---------- */
+const textEl = $("text");
+const chars = [];
+function buildLetter() {
+  LETTER.forEach(para => {
+    const p = document.createElement("p");
+    para.split(" ").forEach((word, wi, arr) => {
+      const w = document.createElement("span"); w.className = "word";
+      for (const ch of word) {
+        const s = document.createElement("span");
+        s.className = "ch"; s.textContent = ch;
+        s.style.setProperty("--dur", (3 + Math.random() * 3.5).toFixed(2) + "s");
+        s.style.setProperty("--delay", (-Math.random() * 6).toFixed(2) + "s");
+        s.style.setProperty("--amp", (.3 + Math.random() * .9).toFixed(2) + "px");
+        w.appendChild(s); chars.push(s);
+      }
+      p.appendChild(w);
+      if (wi < arr.length - 1) p.appendChild(document.createTextNode(" "));
+    });
+    chars.push("PARA");
+    textEl.appendChild(p);
+  });
+  // after-links
+  const after = document.createElement("div"); after.id = "after";
+  const mail = `mailto:${REPLY_EMAIL}?subject=${encodeURIComponent(REPLY_SUBJECT)}`;
+  after.innerHTML = [`<a href="${mail}">reply</a>`]
+    .concat(LINKS.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${l.label}</a>`))
+    .join('<span class="sep">·</span>');
+  textEl.appendChild(after);
+}
+buildLetter();
+
+// Luminance falls off from the centre of the letter, with a little
+// variation per letter. (15% stronger: falloff .32 → .368, floor .62 → .563.)
+function setLuminance() {
+  const box = textEl.getBoundingClientRect();
+  const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+  const maxD = Math.hypot(box.width / 2, box.height / 2) || 1;
+  chars.forEach(s => {
+    if (s === "PARA") return;
+    const r = s.getBoundingClientRect();
+    const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy) / maxD;
+    const lum = Math.min(1, Math.max(.563, 1 - d * .368 + (Math.random() - .5) * .1));
+    s.style.setProperty("--lum", lum.toFixed(3));
+  });
+}
+
+let typing = false, done = false, timer = null, idx = 0;
+function typeNext() {
+  if (idx >= chars.length) return finish();
+  const s = chars[idx++];
+  if (s === "PARA") { timer = setTimeout(typeNext, PARA_PAUSE); return; }
+  s.classList.add("on");
+  const c = s.textContent;
+  const wait = /[.:;]/.test(c) ? STOP_PAUSE : c === "," ? COMMA_PAUSE : TYPE_MS;
+  timer = setTimeout(typeNext, wait);
+}
+function finish() {
+  clearTimeout(timer);
+  chars.forEach(s => s !== "PARA" && s.classList.add("on"));
+  $("after").classList.add("show");
+  done = true; typing = false;
+}
+
+/* ---------- Inversion ----------
+   The circle grows from the star until its solid core covers every
+   corner of the screen; the blurred rim travels ahead of it. */
+const inv = $("invert");
+function invertEnd() {
+  const W = innerWidth, H = innerHeight, cx = W * .5, cy = H * .46;
+  return Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) / .7 + 2;
+}
+function openInvert(instant) {
+  const end = invertEnd();
+  if (instant || reduceMotion) { inv.style.setProperty("--r", end + "px"); return; }
+  const t0 = performance.now(), D = 2200;
+  (function step(now) {
+    const k = Math.min(1, (now - t0) / D);
+    const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;   // slow, swift, slow
+    inv.style.setProperty("--r", (end * e).toFixed(1) + "px");
+    if (k < 1) requestAnimationFrame(step);
+  })(t0);
+}
+
+/* ---------- Emerge ---------- */
+let emerged = false;
+function emerge(instant) {
+  if (emerged) { if (typing) finish(); return; }
+  emerged = true;
+  $("prompt").classList.add("gone");
+  star.classList.add("unfold");
+  setTimeout(() => { grainOn = false; }, 2000);   // the star has gone; let it rest
+  if (INVERT) openInvert(instant);
+  $("letter").classList.add("active");
+  setLuminance();
+  if (instant || reduceMotion) return finish();
+  typing = true;
+  setTimeout(typeNext, 1900);
+}
+star.addEventListener("click", () => emerge(false));
+$("prompt").addEventListener("click", () => emerge(false));
+$("letter").addEventListener("click", e => { if (typing && e.target.tagName !== "A") finish(); });
+$("skip").addEventListener("click", () => {
+  star.style.transition = "none";
+  emerge(true); finish();
+  $("skip").style.display = "none";
+});
+addEventListener("resize", () => {
+  if (!emerged) return;
+  setLuminance();
+  if (INVERT) inv.style.setProperty("--r", invertEnd() + "px");
+});
+</script>
 </body>
 </html>
