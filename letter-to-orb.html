@@ -34,7 +34,7 @@
     filter: blur(10px); transform: scale(1.06);
   }
 
-  /* Fine grain over everything. It also breaks up the colour steps a
+  /* Fine grain over everything. It also breaks up the color steps a
      field this subtle would otherwise show. */
   #grain {
     position: fixed; inset: 0; z-index: 1; pointer-events: none;
@@ -73,7 +73,7 @@
     50%      { transform: scale(1.04); filter: brightness(1.14); }
   }
 
-  /* The directive surfaces out of the star's centre and settles below it.
+  /* The directive surfaces out of the star's center and settles below it.
      It sits behind the star, so it is born inside the light. */
   #prompt {
     position: fixed; left: 50%; top: calc(46% + min(25vmin, 195px));
@@ -151,12 +151,7 @@
   }
   #text #enter.show { opacity: .85; }
 
-  /* Links: the same bloom as the rest of the site. On hover the word
-     slowly brightens, blurs, and glows into soft white light over 4.5s.
-     When the cursor leaves, the light withdraws over 1.8s and the ink
-     returns over 4s. No hue: the glow is the site's --lit (#E8E6DF).
-     The glow's reach is the three text-shadow sizes (9px, 34px, 88px);
-     the softness is the blur (2.1px). */
+  /* Links: the same bloom as the rest of the site. */
   #text a {
     display: inline-block;
     color: inherit; text-decoration: none;
@@ -177,7 +172,7 @@
 
   /* Reply: the address and three ways to write, shown in place.
      A plain mailto link does nothing, and gives no sign, when no mail
-     app is set up (common with Gmail and other webmail). */
+     app is set up. */
   #reply-sheet {
     margin-top: 1.6em; font-size: .85em; letter-spacing: .08em;
     opacity: 0; transition: opacity 2s ease;
@@ -222,7 +217,7 @@
 <script>
 /* ======================= Settings ======================= */
 
-// Your star image. Leave empty to use the drawn star.
+// The star image. Leave empty to use the drawn star.
 // Put the image next to this file and write its name, e.g. "star.png".
 const STAR_SRC = "";
 
@@ -232,7 +227,7 @@ const STAR_BREATH = 6;
 // How strongly the fine grain moves through the star. 0 = clean.
 const STAR_GRAIN = 0.35;
 
-// Where replies go. Replace with the address you want replies sent to.
+// Where replies go.
 const REPLY_EMAIL = "light@alexius.studio";
 const REPLY_SUBJECT = "Re: Letter to Orb";
 const REPLY_BODY = "\n-`✦´- ";
@@ -258,7 +253,7 @@ const LETTER = [
 const INVERT = true;
 
 // Typing speed in milliseconds per character, and pauses.
-const TYPE_MS = 26, COMMA_PAUSE = 160, STOP_PAUSE = 320, PARA_PAUSE = 520;
+const TYPE_MS = 34, COMMA_PAUSE = 160, STOP_PAUSE = 320, PARA_PAUSE = 520;
 
 /* ===================== End of settings ===================== */
 
@@ -267,7 +262,7 @@ const $ = id => document.getElementById(id);
 if (!INVERT) document.body.classList.add("no-invert");
 
 /* ---------- Gradient interference field ----------
-   Ground #16161D, peak #242131: a difference you sense more than see.
+   Ground #16161D, peak #242131:
    One wave travels outward, one inward, one outward more slowly, so
    the rings never settle on a direction. The whole field's strength
    also rises and falls over about half a minute. */
@@ -505,7 +500,7 @@ function buildLetter() {
 }
 buildLetter();
 
-// Luminance falls off from the centre of the letter, with a little
+// Luminance falls off from the center of the letter, with a little
 // variation per letter. (15% stronger: falloff .32 → .368, floor .62 → .563.)
 function setLuminance() {
   const box = textEl.getBoundingClientRect();
