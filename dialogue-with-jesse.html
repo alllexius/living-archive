@@ -23,6 +23,22 @@
     --ink-light: #e9e6f2;       /* letter colour if INVERT is turned off */
     --type-font: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --page-grain: .07;          /* fine grain over the whole page. 0 = none */
+
+    /* The letter's shape. */
+    --letter-width: 52rem;      /* the widest the letter spreads across the screen.
+                                   Wider = longer lines, so the letter is shorter top
+                                   to bottom. 38rem was the old width (about 60
+                                   letters a line); 52rem is about 80. Past about 75 a
+                                   line gets harder for the eye to follow back. */
+    --letter-space: 12vh;       /* empty space kept above the letter's first line and
+                                   below its last links. 12vh = 12% of the screen's
+                                   height. The letter scrolls when it is taller than
+                                   the screen; this space stays at both ends. */
+    --letter-line: 1.8;         /* space between lines, in multiples of the letter
+                                   size. 1.9 was the old value; lower = shorter letter. */
+    --bullet: "·";              /* the mark before each bullet line. Any character in
+                                   quotes, e.g. "–" or "*". "" = no mark. */
+    --bullet-gap: .7em;         /* space between bullet lines. */
   }
 
   html, body { margin: 0; height: 100%; background: #16161D; overflow: hidden; }
@@ -79,19 +95,30 @@
   }
 
   /* Letter */
+  /* The letter sits centred when it fits the screen. When it is taller,
+     it starts at the top space and scrolls (auto margins centre without
+     pushing the first line above the screen, which plain centring does). */
   #letter {
     position: fixed; inset: 0; z-index: 5;
-    display: flex; align-items: center; justify-content: center;
-    padding: 8vh 7vw; box-sizing: border-box; overflow-y: auto;
+    display: flex;
+    padding: var(--letter-space) 7vw; box-sizing: border-box; overflow-y: auto;
     pointer-events: none;
   }
   #letter.active { pointer-events: auto; }
   #text {
-    max-width: 38rem; font-size: clamp(14px, 1.6vw, 17px); line-height: 1.9;
+    margin: auto; width: 100%; max-width: var(--letter-width);
+    font-size: clamp(14px, 1.6vw, 17px); line-height: var(--letter-line);
     color: var(--ink-dark);
   }
   body.no-invert #text { color: var(--ink-light); }
   #text p { margin: 0 0 1.3em; }
+  #text ul { list-style: none; margin: 0 0 1.3em; padding: 0; }
+  #text li { position: relative; padding-left: 1.6em; margin: 0 0 var(--bullet-gap); }
+  #text li::before {
+    content: var(--bullet); position: absolute; left: .2em;
+    opacity: 0; transition: opacity .5s ease;
+  }
+  #text li.on::before { opacity: .6; }
   .word { display: inline-block; white-space: nowrap; }
   .ch {
     display: inline-block; opacity: 0;
@@ -142,7 +169,7 @@
   }
   #text a:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
   /* A link inside the letter shows its underline only once its letters arrive. */
-  #text p a:not(.on) { border-color: transparent; }
+  #text p a:not(.on), #text li a:not(.on) { border-color: transparent; }
 
   /* Reply: the address and three ways to write, shown in place.
      A plain mailto link does nothing, and gives no sign, when no mail
@@ -209,10 +236,17 @@ const LINKS = [
 // The letter. One string per paragraph.
 // Inside a paragraph: <b>words</b> for bold, [words](https://...) for a link,
 // {waiver} for the waiver link above.
+// A paragraph that starts with "- " (dash, space) becomes a bullet line.
+// Bullet lines next to each other form one list. Each needs its own
+// quotes and a comma after it, like every paragraph.
 const LETTER = [
   "The reservation for The Dialogue is confirmed for JANUARY 10, 2027 @ 17:30. This experience takes place within a private residence located in Magnolia, TX (77362). The address will follow in a separate message 24 hours beforehand.",
   "Please review these essential details before arriving:",
-  "<b>*Commitment:</b> This is a 45-minute continuous, seated experience. If you feel uncomfortable at any point, you may end the experience at any time. <b>* Environment:</b> The room is very dark and silent, with no physical objects to look at or narrative. <b>*Safety:</b> Please sign the {waiver} and return it before your visit. <b>*Arrivals:</b> Late arrivals will experience delays in access to the home. TOLERANCE TIME: 10 MINUTES. <b>*Devices:</b> Photographs, video, and audio recordings are not permitted. Phones, smartwatches, books, or other personal items stay outside of the room.",
+  "- <b>Commitment:</b> This is a 45-minute continuous, seated experience. If you feel uncomfortable at any point, you may end the experience at any time.",
+  "- <b>Environment:</b> The room is very dark and silent, with no physical objects to look at or narrative.",
+  "- <b>Safety:</b> Please sign the {waiver} and return it before your visit.",
+  "- <b>Arrivals:</b> Late arrivals will experience delays in access to the home. TOLERANCE TIME: 10 MINUTES.",
+  "- <b>Devices:</b> Photographs, video, and audio recordings are not permitted. Phones, smartwatches, books, or other personal items stay outside of the room.",
   "If you're sensitive to flashing light, have severe claustrophobia, panic disorders, or anxiety triggered by darkness, silence, or prolonged stillness, please let me know beforehand. On the day, you can reach me at ???",
   "Sending light,",
   "Alexius"
@@ -309,7 +343,17 @@ const textEl = $("text");
 const chars = [];
 function buildLetter() {
   LETTER.forEach(para => {
-    const p = document.createElement("p");
+    let p;
+    if (/^-\s+/.test(para)) {               // a bullet line
+      para = para.replace(/^-\s+/, "");
+      let ul = textEl.lastElementChild;
+      if (!ul || ul.tagName !== "UL") { ul = document.createElement("ul"); textEl.appendChild(ul); }
+      p = document.createElement("li");
+      ul.appendChild(p);
+    } else {
+      p = document.createElement("p");
+      textEl.appendChild(p);
+    }
     // Read <b>, </b>, [text](url) and {waiver} into characters that each
     // remember whether they are bold and which link they belong to.
     const src = para.replace(/\{waiver\}/g, WAIVER_URL ? `[waiver](${WAIVER_URL})` : "waiver");
@@ -329,7 +373,7 @@ function buildLetter() {
 
     // Group into words; inside a word, group runs that share bold/link.
     const words = [[]];
-    marks.forEach(k => { if (k.c === " ") words.push([]); else words[words.length - 1].push(k); });
+    marks.forEach(k => { if (k.c === " " || k.c === "\u00a0") words.push([]); else words[words.length - 1].push(k); });
     words.forEach((word, wi) => {
       if (!word.length) { if (wi < words.length - 1) p.appendChild(document.createTextNode(" ")); return; }
       const w = document.createElement("span"); w.className = "word";
@@ -358,7 +402,6 @@ function buildLetter() {
       if (wi < words.length - 1) p.appendChild(document.createTextNode(" "));
     });
     chars.push("PARA");
-    textEl.appendChild(p);
   });
   // after-links
   const after = document.createElement("div"); after.id = "after";
@@ -403,6 +446,7 @@ function typeNext() {
   if (s === "PARA") { timer = setTimeout(typeNext, PARA_PAUSE); return; }
   s.classList.add("on");
   const link = s.closest("a"); if (link) link.classList.add("on");
+  const li = s.closest("li"); if (li) li.classList.add("on");
   const c = s.textContent;
   const wait = /[.:;]/.test(c) ? STOP_PAUSE : c === "," ? COMMA_PAUSE : TYPE_MS;
   timer = setTimeout(typeNext, wait);
@@ -410,7 +454,7 @@ function typeNext() {
 function finish() {
   clearTimeout(timer);
   chars.forEach(s => s !== "PARA" && s.classList.add("on"));
-  textEl.querySelectorAll("p a").forEach(a => a.classList.add("on"));
+  textEl.querySelectorAll("p a, li a, li").forEach(el => el.classList.add("on"));
   $("after").classList.add("show");
   if ($("enter")) $("enter").classList.add("show");
   done = true; typing = false;
