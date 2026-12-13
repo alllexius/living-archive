@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="author" content="Alexius Odom">
+
+  <meta name="copyright" content="© 2026 Alexius Odom. Images, recordings, writing, and studies: all rights reserved.">
+
+  <!-- © 2026 Alexius Odom. The images, recordings, writing, and studies on this
+     site are Alexius Odom's and are protected under U.S. copyright law.
+     Unauthorized use is prohibited. The site's code was written with a
+     large language model, under Alexius Odom's direction, and tuned by hand. -->
+
+<title>THE DIALOGUE | Jesse Booking Confirmation</title>
+<link rel="icon" href="assets/favicon.png" type="image/x-icon">
+
+<style>
+  /* ---------- Changeable Settings ---------- */
+  :root {
+    --ink-dark: #0c0b12;        /* letter colour once the page has inverted */
+    --ink-light: #e9e6f2;       /* letter colour if INVERT is turned off */
+    --type-font: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --page-grain: .07;          /* fine grain over the whole page. 0 = none */
+
+    /* The letter's shape. */
+    --letter-width: 52rem;      /* the widest the letter spreads across the screen.
+                                   Wider = longer lines, so the letter is shorter top
+                                   to bottom. 38rem was the old width (about 60
+                                   letters a line); 52rem is about 80. Past about 75 a
+                                   line gets harder for the eye to follow back. */
+    --letter-space: 12vh;       /* empty space kept above the letter's first line and
+                                   below its last links. 12vh = 12% of the screen's
+                                   height. The letter scrolls when it is taller than
+                                   the screen; this space stays at both ends. */
+    --letter-line: 1.8;         /* space between lines, in multiples of the letter
+                                   size. 1.9 was the old value; lower = shorter letter. */
+    --bullet: "·";              /* the mark before each bullet line. Any character in
+                                   quotes, e.g. "–" or "*". "" = no mark. */
+    --bullet-gap: .7em;         /* space between bullet lines. */
+  }
+
+  html, body { margin: 0; height: 100%; background: #16161D; overflow: hidden; }
+  body { font-family: var(--type-font); color: var(--ink-light); }
+
+  /* Gradient interference field */
+  #field {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    filter: blur(10px); transform: scale(1.06);
+  }
+
+  /* Fine grain over everything. It also breaks up the color steps a
+     field this subtle would otherwise show. */
+  #grain {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    opacity: var(--page-grain); mix-blend-mode: overlay;
+    animation: grain 1s steps(8) infinite;
+  }
+  @keyframes grain {
+    0%   { background-position: 0 0; }
+    100% { background-position: 173px 97px; }
+  }
+
+  /* The directive surfaces out of the dark at the centre of the field. */
+  #prompt {
+    position: fixed; left: 50%; top: 50%;
+    transform: translate(-50%, -50%) scale(.85);
+    filter: blur(5px);
+    background: none; border: 0; padding: .6em 1em; margin: 0;
+    font: 13px var(--type-font); letter-spacing: .18em; text-transform: lowercase;
+    color: rgba(233,230,242,.55); opacity: 0;
+    transition: opacity 3s ease, transform 3.4s cubic-bezier(.2,.7,.2,1), filter 3s ease;
+    z-index: 2; pointer-events: none; white-space: nowrap; cursor: pointer;
+  }
+  #prompt.show {
+    opacity: 1; filter: blur(0); pointer-events: auto;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  #prompt.gone { transition: opacity .6s ease; opacity: 0; pointer-events: none; }
+  #prompt:hover { color: rgba(233,230,242,.8); }
+  #prompt:focus-visible { outline: 1px solid rgba(255,255,255,.4); outline-offset: 4px; }
+
+  /* Inversion: a white field with "difference" blending inverts
+     everything beneath it. It opens as a circle from the centre with a
+     soft, blurred edge — the same feathering as the main site: solid
+     to 70% of the radius, fading to nothing at the rim. --r is the
+     radius, driven by the script. */
+  #invert {
+    position: fixed; inset: 0; background: #fff; mix-blend-mode: difference;
+    --r: 0px;
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 calc(var(--r) * .7), transparent var(--r));
+            mask-image: radial-gradient(circle at 50% 50%, #000 calc(var(--r) * .7), transparent var(--r));
+    z-index: 4; pointer-events: none;
+  }
+
+  /* Letter */
+  /* The letter sits centred when it fits the screen. When it is taller,
+     it starts at the top space and scrolls (auto margins centre without
+     pushing the first line above the screen, which plain centring does). */
+  #letter {
+    position: fixed; inset: 0; z-index: 5;
+    display: flex;
+    padding: var(--letter-space) 7vw; box-sizing: border-box; overflow-y: auto;
+    pointer-events: none;
+  }
+  #letter.active { pointer-events: auto; }
+  #text {
+    margin: auto; width: 100%; max-width: var(--letter-width);
+    font-size: clamp(14px, 1.6vw, 17px); line-height: var(--letter-line);
+    color: var(--ink-dark);
+  }
+  body.no-invert #text { color: var(--ink-light); }
+  #text p { margin: 0 0 1.3em; }
+  #text ul { list-style: none; margin: 0 0 1.3em; padding: 0; }
+  #text li { position: relative; padding-left: 1.6em; margin: 0 0 var(--bullet-gap); }
+  #text li::before {
+    content: var(--bullet); position: absolute; left: .2em;
+    opacity: 0; transition: opacity .5s ease;
+  }
+  #text li.on::before { opacity: .6; }
+  .word { display: inline-block; white-space: nowrap; }
+  .ch {
+    display: inline-block; opacity: 0;
+    transition: opacity .5s ease;
+    text-shadow: 0 0 4px rgba(12, 11, 18, .28);
+  }
+  body.no-invert .ch { text-shadow: 0 0 8px rgba(233, 230, 242, .45); }
+  .ch.on {
+    opacity: var(--lum, 1);
+    animation: bob var(--dur, 4s) ease-in-out var(--delay, 0s) infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(calc(var(--amp, .8px) * -1)); }
+  }
+
+  #after {
+    margin-top: 2.4em; font-size: .85em; letter-spacing: .08em;
+    opacity: 0; transition: opacity 2s ease;
+  }
+  #after.show { opacity: .85; }
+  #after .sep { margin: 0 .9em; opacity: .5; }
+
+  /* The line to the archive, set apart below the other links.
+     (#text #enter, so it outranks the letter's own paragraph spacing.) */
+  #text #enter {
+    margin-top: 2.5rem; font-size: .85em; letter-spacing: .08em;
+    opacity: 0; transition: opacity 2s ease;
+  }
+  #text #enter.show { opacity: .85; }
+
+  /* Links: the same bloom as the rest of the site. */
+  #text a {
+    display: inline-block;
+    color: inherit; text-decoration: none;
+    border-bottom: 1px solid currentColor; padding-bottom: 1px;
+    text-shadow: 0 0 0 rgba(232,230,223,0), 0 0 0 rgba(232,230,223,0), 0 0 0 rgba(232,230,223,0);
+    filter: blur(0px) brightness(1);
+    transition: color 4s ease-out, border-color 4s ease-out,
+                text-shadow 1.8s ease-out, filter 1.8s ease-out;
+  }
+  #text a:hover {
+    color: #fff; border-color: transparent;
+    text-shadow: 0 0 9px rgba(232,230,223,.85), 0 0 34px rgba(232,230,223,.5), 0 0 88px rgba(232,230,223,.3);
+    filter: blur(2.1px) brightness(2.35);
+    transition: color 4.5s ease-in, border-color 4.5s ease-in,
+                text-shadow 4.5s ease-in, filter 4.5s ease-in;
+  }
+  #text a:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
+  /* A link inside the letter shows its underline only once its letters arrive. */
+  #text p a:not(.on), #text li a:not(.on) { border-color: transparent; }
+
+  /* Reply: the address and three ways to write, shown in place.
+     A plain mailto link does nothing, and gives no sign, when no mail
+     app is set up. */
+  #reply-sheet {
+    margin-top: 1.6em; font-size: .85em; letter-spacing: .08em;
+    opacity: 0; transition: opacity 2s ease;
+  }
+  #reply-sheet[hidden] { display: none; }
+  #reply-sheet.show { opacity: .85; }
+  #reply-sheet .addr { margin: 0 0 .9em; user-select: all; -webkit-user-select: all; }
+  #reply-sheet .sep { margin: 0 .9em; opacity: .5; }
+
+  /* Skip link, always available */
+  #skip {
+    position: fixed; top: 14px; right: 18px; z-index: 6;
+    font: 11px var(--type-font); letter-spacing: .14em;
+    color: rgba(233,230,242,.35); background: none; border: 0; cursor: pointer;
+    mix-blend-mode: difference;
+  }
+  #skip:hover { color: rgba(233,230,242,.7); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ch, #prompt, #after, #enter, #reply-sheet,
+    #text a { transition-duration: .4s !important; }
+    .ch.on, #grain { animation: none; }
+    #field { filter: blur(10px); }
+  }
+</style>
+</head>
+<body>
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div id="grain" aria-hidden="true"></div>
+
+  <button id="prompt" type="button">click me to emerge</button>
+
+  <div id="invert" aria-hidden="true"></div>
+
+  <main id="letter" aria-live="polite">
+    <div id="text"></div>
+  </main>
+
+  <button id="skip">plain view</button>
+
+<script>
+/* ======================= Settings ======================= */
+
+// Where replies go.
+const REPLY_EMAIL = "light@alexius.studio";
+const REPLY_SUBJECT = "Re: -`✦´-   THE DIALOGUE | January 10, 2027 | 17:30";
+const REPLY_BODY = "\n-`✦´- ";
+
+
+// The waiver. Paste its link between the quotes, e.g.
+// "https://example.com/waiver". Wherever the letter says {waiver},
+// the word "waiver" becomes that link. Left empty, it stays a plain word.
+const WAIVER_URL = "https://docs.google.com/document/d/1AkoYuCKlxHf-sDq4LrPj742lsOqHhI4H5IxkublXemE/edit?usp=sharing";
+
+// Links shown under the letter.
+const LINKS = [
+  { label: "Light Craft", href: "https://alexius.studio/" },
+];
+
+// The letter. One string per paragraph.
+// Inside a paragraph: <b>words</b> for bold, [words](https://...) for a link,
+// {waiver} for the waiver link above.
+// A paragraph that starts with "- " (dash, space) becomes a bullet line.
+// Bullet lines next to each other form one list. Each needs its own
+// quotes and a comma after it, like every paragraph.
+const LETTER = [
+  "The reservation for The Dialogue is confirmed for JANUARY 10, 2027 @ 17:30. This experience takes place within a private residence located in Magnolia, TX (77362). The address will follow in a separate message 24 hours beforehand.",
+  "Please review these essential details before arriving:",
+  "- <b>Commitment:</b> This is a 45-minute continuous, seated experience. If you feel uncomfortable at any point, you may end the experience at any time.",
+  "- <b>Environment:</b> The room is very dark and silent, with no physical objects to look at or narrative.",
+  "- <b>Safety:</b> Please sign the {waiver} and return it before your visit.",
+  "- <b>Arrivals:</b> Late arrivals will experience delays in access to the home. TOLERANCE TIME: 10 MINUTES.",
+  "- <b>Devices:</b> Photographs, video, and audio recordings are not permitted. Phones, smartwatches, books, or other personal items stay outside of the room.",
+  "If you're sensitive to flashing light, have severe claustrophobia, panic disorders, or anxiety triggered by darkness, silence, or prolonged stillness, please let me know beforehand. On the day, you can reach me at ???",
+  "Sending light,",
+  "Alexius"
+];
+
+// true: the page inverts to a light ground and the letter is dark ink.
+// false: the page stays dark and the letter glows light.
+const INVERT = false;
+
+// Typing speed in milliseconds per character, and pauses.
+const TYPE_MS = 46, COMMA_PAUSE = 160, STOP_PAUSE = 320, PARA_PAUSE = 520;
+
+/* ===================== End of settings ===================== */
+
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = id => document.getElementById(id);
+if (!INVERT) document.body.classList.add("no-invert");
+
+/* ---------- Gradient interference field ----------
+   Ground #16161D, peak #242131:
+   One wave travels outward, one inward, one outward more slowly, so
+   the rings never settle on a direction. The whole field's strength
+   also rises and falls over about half a minute. */
+const field = $("field");
+const fctx = field.getContext("2d");
+let FW = 160, FH = 90, img;
+function sizeField() {
+  const aspect = innerWidth / innerHeight;
+  FW = 160; FH = Math.max(60, Math.round(160 / aspect));
+  field.width = FW; field.height = FH;
+  img = fctx.createImageData(FW, FH);
+}
+sizeField();
+addEventListener("resize", sizeField);
+
+// w > 0: rings travel outward. w < 0: inward.
+const sources = [
+  { x: .30, y: .40, ax: .08, ay: .06, sp: .00006, k: .21, w:  .00020 },
+  { x: .70, y: .55, ax: .07, ay: .08, sp: .00005, k: .19, w: -.00017 },
+  { x: .50, y: .30, ax: .10, ay: .05, sp: .00004, k: .17, w:  .00013 }
+];
+const DARK = [22, 22, 29], GLOW = [36, 33, 49]; // #16161D and #242131
+
+function drawField(t) {
+  const d = img.data;
+  const pts = sources.map((s, i) => ({
+    x: (s.x + Math.sin(t * s.sp + i * 2.1) * s.ax) * FW,
+    y: (s.y + Math.cos(t * s.sp * 1.3 + i) * s.ay) * FH,
+    k: s.k, w: s.w
+  }));
+  const breathe = 0.8 + 0.2 * Math.sin(t * 0.00021);   // the field's own slow breath
+  let p = 0;
+  for (let y = 0; y < FH; y++) {
+    for (let x = 0; x < FW; x++) {
+      let v = 0;
+      for (const s of pts) {
+        const dx = x - s.x, dy = y - s.y;
+        v += Math.sin(Math.sqrt(dx * dx + dy * dy) * s.k - t * s.w);
+      }
+      v = (v / pts.length + 1) / 2;          // 0..1
+      v = Math.pow(v, 1.35) * breathe;
+      d[p++] = DARK[0] + (GLOW[0] - DARK[0]) * v;
+      d[p++] = DARK[1] + (GLOW[1] - DARK[1]) * v;
+      d[p++] = DARK[2] + (GLOW[2] - DARK[2]) * v;
+      d[p++] = 255;
+    }
+  }
+  fctx.putImageData(img, 0, 0);
+}
+let last = 0;
+function loop(t) {
+  if (t - last > 33) { drawField(t); last = t; }  // about 30 fps
+  if (!reduceMotion) requestAnimationFrame(loop);
+}
+reduceMotion ? drawField(0) : requestAnimationFrame(loop);
+
+/* ---------- Page grain ---------- */
+(function () {
+  const g = document.createElement("canvas");
+  g.width = g.height = 160;
+  const c = g.getContext("2d"), id = c.createImageData(160, 160), d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = Math.random() * 255;
+    d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+  }
+  c.putImageData(id, 0, 0);
+  $("grain").style.backgroundImage = `url(${g.toDataURL()})`;
+})();
+
+setTimeout(() => $("prompt").classList.add("show"), reduceMotion ? 300 : 1200);
+
+/* ---------- Letter ---------- */
+const textEl = $("text");
+const chars = [];
+function buildLetter() {
+  LETTER.forEach(para => {
+    let p;
+    if (/^-\s+/.test(para)) {               // a bullet line
+      para = para.replace(/^-\s+/, "");
+      let ul = textEl.lastElementChild;
+      if (!ul || ul.tagName !== "UL") { ul = document.createElement("ul"); textEl.appendChild(ul); }
+      p = document.createElement("li");
+      ul.appendChild(p);
+    } else {
+      p = document.createElement("p");
+      textEl.appendChild(p);
+    }
+    // Read <b>, </b>, [text](url) and {waiver} into characters that each
+    // remember whether they are bold and which link they belong to.
+    const src = para.replace(/\{waiver\}/g, WAIVER_URL ? `[waiver](${WAIVER_URL})` : "waiver");
+    const marks = [];   // { c, bold, href }
+    let bold = false;
+    const re = /<b>|<\/b>|\[([^\]]+)\]\(([^)\s]+)\)/g;
+    let at = 0, m;
+    const push = (txt, href) => { for (const c of txt) marks.push({ c, bold, href }); };
+    while ((m = re.exec(src))) {
+      push(src.slice(at, m.index), null);
+      if (m[0] === "<b>") bold = true;
+      else if (m[0] === "</b>") bold = false;
+      else push(m[1], m[2]);
+      at = re.lastIndex;
+    }
+    push(src.slice(at), null);
+
+    // Group into words; inside a word, group runs that share bold/link.
+    const words = [[]];
+    marks.forEach(k => { if (k.c === " " || k.c === "\u00a0") words.push([]); else words[words.length - 1].push(k); });
+    words.forEach((word, wi) => {
+      if (!word.length) { if (wi < words.length - 1) p.appendChild(document.createTextNode(" ")); return; }
+      const w = document.createElement("span"); w.className = "word";
+      let holder = null, key = null;
+      word.forEach(k => {
+        const kk = (k.bold ? "b" : "") + "|" + (k.href || "");
+        if (kk !== key) {
+          key = kk;
+          let el = w;
+          if (k.href) {
+            const a = document.createElement("a");
+            a.href = k.href; a.target = "_blank"; a.rel = "noopener noreferrer";
+            w.appendChild(a); el = a;
+          }
+          if (k.bold) { const b = document.createElement("b"); el.appendChild(b); el = b; }
+          holder = el;
+        }
+        const s = document.createElement("span");
+        s.className = "ch"; s.textContent = k.c;
+        s.style.setProperty("--dur", (3 + Math.random() * 3.5).toFixed(2) + "s");
+        s.style.setProperty("--delay", (-Math.random() * 6).toFixed(2) + "s");
+        s.style.setProperty("--amp", (.3 + Math.random() * .9).toFixed(2) + "px");
+        holder.appendChild(s); chars.push(s);
+      });
+      p.appendChild(w);
+      if (wi < words.length - 1) p.appendChild(document.createTextNode(" "));
+    });
+    chars.push("PARA");
+  });
+  // after-links
+  const after = document.createElement("div"); after.id = "after";
+  after.innerHTML = [`<a href="#" id="reply">reply</a>`]
+    .concat(LINKS.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${l.label}</a>`))
+    .join('<span class="sep">·</span>');
+  textEl.appendChild(after);
+
+  const subj = encodeURIComponent(REPLY_SUBJECT), body = encodeURIComponent(REPLY_BODY);
+  const sheet = document.createElement("div"); sheet.id = "reply-sheet"; sheet.hidden = true;
+  sheet.innerHTML =
+    `<p class="addr">${REPLY_EMAIL}</p>` + [
+      `<a id="reply-app" href="mailto:${REPLY_EMAIL}?subject=${subj}&body=${body}">open in mail app</a>`,
+      `<a id="reply-gmail" href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(REPLY_EMAIL)}&su=${subj}&body=${body}" target="_blank" rel="noopener noreferrer">open in gmail</a>`,
+      `<a id="reply-copy" href="#">copy address</a>`,
+      `<a id="reply-close" href="#">close</a>`
+    ].join('<span class="sep">·</span>');
+  textEl.appendChild(sheet);
+
+}
+buildLetter();
+
+// Luminance falls off from the center of the letter, with a little
+// variation per letter. (15% stronger: falloff .32 → .368, floor .62 → .563.)
+function setLuminance() {
+  const box = textEl.getBoundingClientRect();
+  const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+  const maxD = Math.hypot(box.width / 2, box.height / 2) || 1;
+  chars.forEach(s => {
+    if (s === "PARA") return;
+    const r = s.getBoundingClientRect();
+    const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy) / maxD;
+    const lum = Math.min(1, Math.max(.563, 1 - d * .368 + (Math.random() - .5) * .1));
+    s.style.setProperty("--lum", lum.toFixed(3));
+  });
+}
+
+let typing = false, done = false, timer = null, idx = 0;
+function typeNext() {
+  if (idx >= chars.length) return finish();
+  const s = chars[idx++];
+  if (s === "PARA") { timer = setTimeout(typeNext, PARA_PAUSE); return; }
+  s.classList.add("on");
+  const link = s.closest("a"); if (link) link.classList.add("on");
+  const li = s.closest("li"); if (li) li.classList.add("on");
+  const c = s.textContent;
+  const wait = /[.:;]/.test(c) ? STOP_PAUSE : c === "," ? COMMA_PAUSE : TYPE_MS;
+  timer = setTimeout(typeNext, wait);
+}
+function finish() {
+  clearTimeout(timer);
+  chars.forEach(s => s !== "PARA" && s.classList.add("on"));
+  textEl.querySelectorAll("p a, li a, li").forEach(el => el.classList.add("on"));
+  $("after").classList.add("show");
+  if ($("enter")) $("enter").classList.add("show");
+  done = true; typing = false;
+}
+
+/* ---------- Reply ---------- */
+const sheet = $("reply-sheet");
+let sheetTimer = null;
+function openReply(e) {
+  e.preventDefault();
+  clearTimeout(sheetTimer);
+  sheet.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add("show")));
+}
+function closeReply(e) {
+  if (e) e.preventDefault();
+  sheet.classList.remove("show");
+  sheetTimer = setTimeout(() => { sheet.hidden = true; }, 2000);
+}
+async function copyReply(e) {
+  e.preventDefault();
+  const link = $("reply-copy");
+  try {
+    await Promise.race([navigator.clipboard.writeText(REPLY_EMAIL),
+                        new Promise((_, no) => setTimeout(no, 1500))]);
+    link.textContent = "copied";
+  } catch (err) {
+    // No clipboard: select the address so it can be copied by hand.
+    const r = document.createRange(); r.selectNodeContents(sheet.querySelector(".addr"));
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    link.textContent = "selected";
+  }
+  setTimeout(() => { link.textContent = "copy address"; }, 4000);
+}
+$("reply").addEventListener("click", openReply);
+$("reply-close").addEventListener("click", closeReply);
+$("reply-copy").addEventListener("click", copyReply);
+
+/* ---------- Inversion ----------
+   The circle grows from the centre until its solid core covers every
+   corner of the screen; the blurred rim travels ahead of it. */
+const inv = $("invert");
+function invertEnd() {
+  const W = innerWidth, H = innerHeight, cx = W * .5, cy = H * .5;
+  return Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) / .7 + 2;
+}
+function openInvert(instant) {
+  const end = invertEnd();
+  if (instant || reduceMotion) { inv.style.setProperty("--r", end + "px"); return; }
+  const t0 = performance.now(), D = 2200;
+  (function step(now) {
+    const k = Math.min(1, (now - t0) / D);
+    const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;   // slow, swift, slow
+    inv.style.setProperty("--r", (end * e).toFixed(1) + "px");
+    if (k < 1) requestAnimationFrame(step);
+  })(t0);
+}
+
+/* ---------- Emerge ---------- */
+let emerged = false;
+function emerge(instant) {
+  if (emerged) { if (typing) finish(); return; }
+  emerged = true;
+  $("prompt").classList.add("gone");
+  if (INVERT) openInvert(instant);
+  $("letter").classList.add("active");
+  setLuminance();
+  if (instant || reduceMotion) return finish();
+  typing = true;
+  setTimeout(typeNext, 900);
+}
+$("prompt").addEventListener("click", () => emerge(false));
+$("letter").addEventListener("click", e => { if (typing && !e.target.closest("a")) finish(); });
+$("skip").addEventListener("click", () => {
+  emerge(true); finish();
+  $("skip").style.display = "none";
+});
+addEventListener("resize", () => {
+  if (!emerged) return;
+  setLuminance();
+  if (INVERT) inv.style.setProperty("--r", invertEnd() + "px");
+});
+</script>
+</body>
+</html>
