@@ -3,17 +3,6 @@
 
    The only file to change when tuning this page.
 
-   - Change a number after the colon. Keep the comma at the
-     end of the line.
-   - true / false: write one or the other, no quotes.
-   - Words: change the text between the quote marks only.
-
-   Each number has a range. A value outside it is pulled to
-   the nearest end. A value the page can’t read falls back to
-   the original. If the whole file can’t be read (a missing
-   comma or quote mark), the page uses every original value,
-   and the tuning panel says so.
-
    To tune by eye, in the dark: open forming.html?tune
    Press T to show or hide the tuning panel. Its “Copy
    settings” button copies a complete new version of this
@@ -155,7 +144,7 @@ window.FORMING_SETTINGS = {
 
 /* ---- WORDS the visitor reads ---- */
 window.FORMING_WORDS = {
-  about: "An image finding its own form. It keeps forming while you are here, and between your visits. Nothing here is a picture of something.",
+  about: "An image. Finding its own form. It keeps forming when you are present, and between your visits. There is no picture.",
   privacy: "If you let it read the room, the camera image stays on this device. Nothing is recorded or sent. The form is kept on this device only.",
   brightness: "Please set screen brightness to 100%, and turn off Night Shift / True Tone if you can.",
   begin: "Begin",
