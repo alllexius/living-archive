@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Alexius Odom">
+  <meta name="copyright" content="© 2026 Alexius Odom. Images, recordings, writing, and studies: all rights reserved.">
+
+  <!-- © 2026 Alexius Odom. The images, recordings, writing, and studies on this
+     site are Alexius Odom's and are protected under U.S. copyright law.
+     Unauthorized use is prohibited. The site's code was written with a
+     large language model, under Alexius Odom's direction, and tuned by hand. -->
+
+  <title>Alexius</title>
+  <link rel="icon" href="assets/favicon.png" type="image/x-icon">
+  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="interference.css">
+  <link rel="stylesheet" href="forming.css?v=1">
+</head>
+<body class="fm">
+
+<!-- The field: the whole screen, an image finding its own form. -->
+<canvas id="fm-canvas" aria-hidden="true"></canvas>
+<div id="fm-field" aria-hidden="true"></div>
+
+<a href="index.html" id="site-title">Alexius</a>
+
+  <h1 id="page-title">Forming</h1>
+
+<p id="page-note">‎ </p>
+
+<button id="veil-btn" type="button"
+        aria-label="Shift the field"
+        aria-expanded="false"
+        aria-controls="centre-nav"></button>
+
+<nav id="centre-nav" aria-label="Site">
+  <a href="index.html">Condition</a>
+  <a href="archive.html">Archive</a>
+  <a href="field-notes.html">Field Notes</a>
+  <a href="field-drift.html">Field Drift</a>
+  <a href="contact.html">Contact</a>
+</nav>
+
+<div id="invert-veil" aria-hidden="true"></div>
+
+<!-- Before the form begins. -->
+<section id="fm-gate" class="fm-panel">
+  <p id="fm-about"></p>
+  <p id="fm-brightness" class="fm-data"></p>
+  <p id="fm-privacy" class="fm-data"></p>
+  <button id="fm-begin" type="button">Begin</button>
+  <button id="fm-read" type="button" hidden>Read the room</button>
+  <p id="fm-gate-msg" class="fm-data" role="status"></p>
+</section>
+
+<!-- While the form is forming. Appears on movement, then decays. -->
+<section id="fm-during" class="fm-panel" hidden>
+  <p class="fm-data"><span id="fm-stat"></span></p>
+  <p>
+    <button id="fm-end" type="button">Rest</button>
+  </p>
+  <p id="fm-keys" class="fm-data"></p>
+</section>
+
+<!-- Off-screen: the camera's frames are drawn here, small, and read. -->
+<video id="fm-video" playsinline muted></video>
+<canvas id="fm-readcanvas" width="64" height="48" hidden></canvas>
+<div id="cursor" aria-hidden="true"><img src="assets/cursor.png" alt=""></div>
+<script src="cursor.js"></script>
+<script src="interference.js?v=3"></script>
+<script src="forming-settings.js?v=1"></script>
+<script src="forming.js?v=1"></script>
+</body>
+</html>

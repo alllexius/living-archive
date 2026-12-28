@@ -1,0 +1,157 @@
+/* ============================================================
+   FORMING. A near-black field, an image finding its own form.
+   No hue: the field is grey light, the screen used as a light
+   source. Text, buttons, and marks stay hueless, as everywhere.
+   ============================================================ */
+
+body.fm {
+  background: #000;
+  overflow: hidden;
+}
+
+/* The canvas carries the form. It is drawn at a lower internal
+   resolution and smoothed up to the screen, so the gradients stay
+   soft. Behind it, a black field, in case the canvas has not drawn. */
+#fm-field {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: -1;
+}
+#fm-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+  image-rendering: auto;
+}
+
+.fm-panel {
+  position: fixed;
+  z-index: 2;
+  left: 2.5rem;
+  bottom: 2.5rem;
+  max-width: 34rem;
+  padding: 1.2rem 1.4rem;
+  background: rgba(14, 14, 19, 0.82);   /* --recess */
+  color: var(--bone);
+  transition: opacity 0.15s ease-in;   /* afterimage: quick in */
+}
+.fm-panel[hidden] { display: none; }
+.fm-faded {
+  opacity: 0;
+  transition: opacity 4s ease-out;     /* slow out */
+  pointer-events: none;
+}
+.fm-panel p + p { margin-top: 0.8rem; }
+
+.fm-data {
+  font-family: var(--data);
+  font-size: 0.78rem;
+  color: var(--ash);
+  line-height: 1.8;
+}
+
+.fm-panel button {
+  font-family: var(--data);
+  font-size: 0.78rem;
+  color: var(--bone);
+  background: none;
+  border: 1px solid var(--veil);
+  padding: 0.35rem 0.8rem;
+  margin-top: 0.6rem;
+  margin-right: 0.6rem;
+  cursor: pointer;
+  transition: color 4s ease-out, border-color 4s ease-out;
+}
+.fm-panel button:hover,
+.fm-panel button:focus-visible {
+  color: var(--lit);
+  border-color: var(--ash);
+  transition: color 0.15s, border-color 0.15s;
+}
+
+/* Some browsers stop decoding a video set to display:none,
+   so it stays rendered, 1px and invisible. */
+#fm-video {
+  position: fixed;
+  width: 1px; height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The pointer is a light source too. Hidden when still. */
+body.fm-still, body.fm-still * { cursor: none; }
+
+/* While the form is live, the site's chrome leaves in fullscreen;
+   the veil goes whenever a session is live, fullscreen or not:
+   its invert() would flip the emitted light itself. */
+html:fullscreen #site-title,
+html:fullscreen #page-title,
+html:fullscreen #page-note,
+html:fullscreen #veil-btn,
+html:fullscreen #centre-nav,
+html:fullscreen #cursor,
+body.fm-live #invert-veil { display: none; }
+
+html.has-cursor:fullscreen body:not(.fm-still),
+html.has-cursor:fullscreen body:not(.fm-still) * { cursor: auto; }
+
+/* ---- TUNING PANEL (forming.html?tune only) ---------------- */
+#fm-tune {
+  position: fixed;
+  z-index: 9500;
+  top: 1.2rem; right: 1.2rem; bottom: 1.2rem;
+  width: 24rem;
+  overflow-y: auto;
+  padding: 1rem 1.2rem;
+  background: rgba(14, 14, 19, 0.9);
+  color: var(--bone);
+  font-family: var(--data);
+  font-size: 0.72rem;
+  line-height: 1.6;
+}
+#fm-tune[hidden] { display: none; }
+.fm-tune-head { display: flex; justify-content: space-between; margin-bottom: 0.6rem; }
+#fm-tune h2 {
+  font: inherit;
+  color: var(--ash);
+  letter-spacing: 0.12em;
+  margin: 1.2rem 0 0.4rem;
+  border-top: 1px solid var(--veil);
+  padding-top: 0.6rem;
+}
+#fm-tune pre { font: inherit; color: var(--ash); white-space: pre-wrap; margin: 0.4rem 0; }
+.fm-tune-row { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
+.fm-tune-row label { flex: 1 1 9rem; }
+.fm-tune-row input[type="range"] { flex: 1 1 7rem; accent-color: var(--bone); }
+.fm-tune-row input[type="number"] {
+  width: 4.6rem;
+  font: inherit;
+  color: var(--lit);
+  background: transparent;
+  border: 1px solid var(--veil);
+  padding: 0.1rem 0.3rem;
+}
+.fm-tune-help { color: var(--ash); margin: 0.15rem 0 0; }
+.fm-tune-note { color: var(--bone); margin-top: 0.8rem; }
+#fm-tune button {
+  font: inherit;
+  color: var(--bone);
+  background: none;
+  border: 1px solid var(--veil);
+  padding: 0.3rem 0.7rem;
+  margin: 0.6rem 0.5rem 0 0;
+  cursor: pointer;
+}
+#fm-tune button:hover { color: var(--lit); border-color: var(--ash); }
+#fm-tune textarea {
+  width: 100%;
+  margin-top: 0.6rem;
+  font: inherit;
+  color: var(--bone);
+  background: var(--eigengrau);
+  border: 1px solid var(--veil);
+}
