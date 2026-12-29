@@ -146,7 +146,7 @@ window.FORMING_SETTINGS = {
 window.FORMING_WORDS = {
   about: "An image. Finding its own form. It keeps forming when you are present, and between your visits. There is no picture.",
   privacy: "If you let it read the room, the camera image stays on this device. Nothing is recorded or sent. The form is kept on this device only.",
-  brightness: "Please set screen brightness to 100%, and turn off Night Shift / True Tone if you can.",
+  brightness: "Please set screen brightness to 100%.",
   begin: "Begin",
   readRoom: "Read the room",
   noCamera: "No camera was found, or access was refused. The form continues at its set brightness.",
