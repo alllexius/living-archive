@@ -73,6 +73,24 @@ body.fm {
   transition: color 0.15s, border-color 0.15s;
 }
 
+/* The visitor's "Read the room" toggle. Always visible, hueless. */
+.fm-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+  font-family: var(--data);
+  font-size: 0.78rem;
+  color: var(--bone);
+  cursor: pointer;
+}
+.fm-toggle input {
+  accent-color: var(--bone);
+  width: 0.95rem;
+  height: 0.95rem;
+  cursor: pointer;
+}
+
 /* Some browsers stop decoding a video set to display:none,
    so it stays rendered, 1px and invisible. */
 #fm-video {

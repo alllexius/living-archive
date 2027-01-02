@@ -115,12 +115,19 @@ window.FORMING_SETTINGS = {
 
   /* ---- CAMERA ---- */
 
-  // Read the room · true or false · original false
-  // true = offer to read the room’s light with the camera and
-  // set the field’s brightness near your threshold. false =
-  // brightness stays at the Value above. The camera is always
-  // optional.
+  // Start reading the room · true or false · original false
+  // The visitor always sees a "Read the room" toggle and can
+  // flip it either way. This sets only its starting state: true
+  // = on when the page begins, false = off. The camera is always
+  // the visitor’s choice.
   ambientOn: false,
+
+  // Room read interval (seconds) · 5 – 120 · original 20
+  // While "Read the room" is on, how often the camera re-reads
+  // the room’s light and re-sets the field’s brightness. Shorter
+  // tracks a changing room (a sunset) more closely; longer is
+  // quieter.
+  roomReadSeconds: 20,
 
   // Room-lit brightness · 0.01 – 0.5 · original 0.12
   // When the room is bright, the field rises toward this Value
