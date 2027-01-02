@@ -81,8 +81,10 @@ const SCHEMA = [
     help: 'How much stillness slows the forming while you watch. 0 = steady pace; higher = the softer your gaze, the slower it changes.' },
 
   { group: 'CAMERA' },
-  { key: 'ambientOn', label: 'Read the room', type: 'bool', def: false,
-    help: 'true = offer to read the room\u2019s light with the camera and set the field\u2019s brightness near your threshold. false = brightness stays at the Value above. The camera is always optional.' },
+  { key: 'ambientOn', label: 'Start reading the room', type: 'bool', def: false,
+    help: 'The visitor always sees a "Read the room" toggle and can flip it either way. This sets only its starting state: true = on when the page begins, false = off. The camera is always the visitor\u2019s choice.' },
+  { key: 'roomReadSeconds', label: 'Room read interval (seconds)', min: 5, max: 120, step: 5, def: 20,
+    help: 'While "Read the room" is on, how often the camera re-reads the room\u2019s light and re-sets the field\u2019s brightness. Shorter tracks a changing room (a sunset) more closely; longer is quieter.' },
   { key: 'ambientValue', label: 'Room-lit brightness', min: 0.01, max: 0.5, step: 0.005, def: 0.12,
     help: 'When the room is bright, the field rises toward this Value so it stays visible. In a dark room it falls toward the Brightness above.' },
 
@@ -150,17 +152,6 @@ function settingsFileText(values, words) {
   L.push('   FORMING \u2014 SETTINGS');
   L.push('');
   L.push('   The only file to change when tuning this page.');
-  L.push('');
-  L.push('   - Change a number after the colon. Keep the comma at the');
-  L.push('     end of the line.');
-  L.push('   - true / false: write one or the other, no quotes.');
-  L.push('   - Words: change the text between the quote marks only.');
-  L.push('');
-  L.push('   Each number has a range. A value outside it is pulled to');
-  L.push('   the nearest end. A value the page can\u2019t read falls back to');
-  L.push('   the original. If the whole file can\u2019t be read (a missing');
-  L.push('   comma or quote mark), the page uses every original value,');
-  L.push('   and the tuning panel says so.');
   L.push('');
   L.push('   To tune by eye, in the dark: open forming.html?tune');
   L.push('   Press T to show or hide the tuning panel. Its \u201cCopy');
@@ -539,34 +530,63 @@ function idle() {
 }
 ['pointermove', 'keydown', 'touchstart'].forEach(e => addEventListener(e, idle, { passive: true }));
 
-/* ---- Camera: read the room (optional) ----------------------- */
+/* ---- Camera: read the room (a visitor toggle) ---------------
+   The toggle is always visible. On = the camera re-reads the room's
+   light every roomReadSeconds and re-sets the field's brightness.
+   Off = the camera stops and brightness returns to the set Value.
+   Frames are drawn small, averaged, and thrown away on the device. */
 const video = $('fm-video'), rc = $('fm-readcanvas');
 const rctx = rc.getContext('2d', { willReadFrequently: true });
-async function readRoom() {
-  const msg = $('fm-gate-msg');
-  if (!window.isSecureContext || !navigator.mediaDevices) { msg.textContent = WORDS.noSecure; return; }
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } }, audio: false });
-  } catch (e) { msg.textContent = WORDS.noCamera; return; }
-  video.srcObject = stream;
-  await video.play().catch(() => {});
-  await new Promise(res => setTimeout(res, 700));
+let roomOn = false, roomTimer = null;
+
+function syncRoomToggles() {
+  for (const id of ['fm-room', 'fm-room-live']) { const el = $(id); if (el) el.checked = roomOn; }
+}
+function roomMsg(t) { const m = $('fm-gate-msg'); if (m) m.textContent = t; }
+async function readAmbientOnce() {
+  if (!stream || document.hidden) return;
   let sum = 0, n = 0;
-  for (let f = 0; f < 8; f++) {
+  for (let f = 0; f < 4; f++) {
     rctx.drawImage(video, 0, 0, rc.width, rc.height);
     const d = rctx.getImageData(0, 0, rc.width, rc.height).data;
     for (let i = 0; i < d.length; i += 4) {
       if (d[i] >= 250 || d[i + 1] >= 250 || d[i + 2] >= 250) continue;
       sum += 0.2126 * LUT[d[i]] + 0.7152 * LUT[d[i + 1]] + 0.0722 * LUT[d[i + 2]]; n++;
     }
-    await new Promise(res => setTimeout(res, 60));
+    await new Promise(res => setTimeout(res, 50));
   }
-  stream.getTracks().forEach(t => t.stop()); stream = null;
   const ambient = n ? sum / n : 0;
   currentValue = ambientToValue(ambient, S);
-  msg.textContent = WORDS.roomRead;
+  if (shownGrid) paint(shownGrid);
   updateReadout();
 }
+function scheduleRoom() {
+  clearTimeout(roomTimer);
+  roomTimer = setTimeout(async () => { await readAmbientOnce(); if (roomOn) scheduleRoom(); }, S.roomReadSeconds * 1000);
+}
+async function startRoom() {
+  if (!window.isSecureContext || !navigator.mediaDevices) { roomMsg(WORDS.noSecure); roomOn = false; syncRoomToggles(); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } }, audio: false });
+  } catch (e) { roomMsg(WORDS.noCamera); roomOn = false; syncRoomToggles(); return; }
+  video.srcObject = stream;
+  await video.play().catch(() => {});
+  await new Promise(res => setTimeout(res, 600));
+  roomOn = true; syncRoomToggles();
+  await readAmbientOnce();
+  roomMsg(WORDS.roomRead);
+  scheduleRoom();
+}
+function stopRoom() {
+  roomOn = false;
+  clearTimeout(roomTimer); roomTimer = null;
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  video.srcObject = null;
+  currentValue = S.value;
+  if (shownGrid) paint(shownGrid);
+  syncRoomToggles(); updateReadout();
+}
+function setRoom(on) { if (on) startRoom(); else stopRoom(); }
 
 /* ---- Begin / end -------------------------------------------- */
 async function holdWake() {
@@ -593,10 +613,12 @@ async function begin() {
   scheduleNext();
   updateStat();
   updateReadout();
+  if (S.ambientOn) setRoom(true);
 }
 function end() {
   phase = 'gate';
   clearTimeout(genTimer);
+  stopRoom();
   saveForm();
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -654,6 +676,7 @@ function updateReadout() {
     `presence      ${b ? b.presence.toFixed(3) : '\u2014'}   (sought ${S.presenceTarget})\n` +
     `roughness     ${b ? b.roughness.toFixed(4) : '\u2014'}   (sought ${S.roughTarget})\n` +
     `fitness       ${b ? b.fitness.toFixed(3) : '\u2014'}\n` +
+    `read room     ${roomOn ? 'on' : 'off'}\n` +
     `brightness    Value ${currentValue.toFixed(3)}`;
 }
 function updateDiff() {
@@ -728,11 +751,17 @@ $('fm-brightness').textContent = WORDS.brightness;
 $('fm-begin').textContent = WORDS.begin;
 $('fm-end').textContent = WORDS.end;
 $('fm-keys').textContent = S.visitorKeys ? WORDS.keysHint : '';
-if (S.ambientOn) { $('fm-read').hidden = false; $('fm-read').textContent = WORDS.readRoom; }
+/* The "Read the room" toggle is always visible to the visitor, on the
+   start screen and during the session. They choose; nothing is hidden. */
+for (const id of ['fm-room', 'fm-room-live']) {
+  const el = $(id);
+  if (el) { el.checked = S.ambientOn; el.addEventListener('change', () => setRoom(el.checked)); }
+}
+const rl = $('fm-room-label'); if (rl) rl.textContent = WORDS.readRoom;
+const rll = $('fm-room-live-label'); if (rll) rll.textContent = WORDS.readRoom;
 if (TUNE) buildTune();
 $('fm-begin').addEventListener('click', begin);
 $('fm-end').addEventListener('click', end);
-$('fm-read').addEventListener('click', readRoom);
 requestAnimationFrame(frame);
 window.Forming = LOGIC;   // for testing from the console
 })();

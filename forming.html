@@ -15,7 +15,7 @@
   <link rel="icon" href="assets/favicon.png" type="image/x-icon">
   <link rel="stylesheet" href="style.css?v=3">
   <link rel="stylesheet" href="interference.css">
-  <link rel="stylesheet" href="forming.css?v=1">
+  <link rel="stylesheet" href="forming.css?v=2">
 </head>
 <body class="fm">
 
@@ -25,7 +25,7 @@
 
 <a href="index.html" id="site-title">Alexius</a>
 
-  <h1 id="page-title">Forming</h1>
+  <h1 id="page-title">Living Form</h1>
 
 <p id="page-note">‎ </p>
 
@@ -50,13 +50,14 @@
   <p id="fm-brightness" class="fm-data"></p>
   <p id="fm-privacy" class="fm-data"></p>
   <button id="fm-begin" type="button">Begin</button>
-  <button id="fm-read" type="button" hidden>Read the room</button>
+  <label class="fm-toggle"><input type="checkbox" id="fm-room"><span id="fm-room-label">Read the room</span></label>
   <p id="fm-gate-msg" class="fm-data" role="status"></p>
 </section>
 
 <!-- While the form is forming. Appears on movement, then decays. -->
 <section id="fm-during" class="fm-panel" hidden>
   <p class="fm-data"><span id="fm-stat"></span></p>
+  <label class="fm-toggle"><input type="checkbox" id="fm-room-live"><span id="fm-room-live-label">Read the room</span></label>
   <p>
     <button id="fm-end" type="button">Rest</button>
   </p>
@@ -69,7 +70,7 @@
 <div id="cursor" aria-hidden="true"><img src="assets/cursor.png" alt=""></div>
 <script src="cursor.js"></script>
 <script src="interference.js?v=3"></script>
-<script src="forming-settings.js?v=1"></script>
-<script src="forming.js?v=1"></script>
+<script src="forming-settings.js?v=2"></script>
+<script src="forming.js?v=2"></script>
 </body>
 </html>
